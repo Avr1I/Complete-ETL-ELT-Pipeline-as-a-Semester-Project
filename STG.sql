@@ -21,7 +21,8 @@ CREATE TABLE METEO_HEURE (
     temperature NVARCHAR (40) NOT NULL,
     visibilite NVARCHAR (40) NOT NULL,
     vitesse_vent NVARCHAR (40) NOT NULL,
-    pluie NVARCHAR (40) NOT NULL
+    pluie NVARCHAR (40) NOT NULL,
+    prob_precipitation NVARCHAR (40) NOT NULL
 );
 GO
 CREATE TABLE RENOMMAGE_STATION (
