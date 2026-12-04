@@ -1,41 +1,178 @@
-CREATE DATABASE projetsgbdSTG;
+--Database Ceation--
+CREATE DATABASE staging;
 GO
-USE projetsgbdSTG;
+USE staging
 GO
 
-CREATE TABLE TRAJET (
-    id_trajet NVARCHAR (40) NOT NULL PRIMARY KEY,
-    station_depart NVARCHAR (40) NOT NULL,
-    station_arrivee NVARCHAR (40) NOT NULL,
-    date_trajet NVARCHAR (40) NOT NULL,
-    heure_depart NVARCHAR (40) NOT NULL,
-    heure_arrivee NVARCHAR (40) NOT NULL,
-    type_velo NVARCHAR (40) NOT NULL,
-    type_utilisateur NVARCHAR (40) NOT NULL
+--Tables Creation--
+CREATE TABLE sRIDE (
+    ride_id            NVARCHAR(50),
+    rideable_type      NVARCHAR(50),
+    started_at         NVARCHAR(50),
+    ended_at           NVARCHAR(50),
+    start_station_name NVARCHAR(255),
+    start_station_id   NVARCHAR(50),
+    end_station_name   NVARCHAR(255),
+    end_station_id     NVARCHAR(50),
+    start_lat          NVARCHAR(50),
+    start_lng          NVARCHAR(50),
+    end_lat            NVARCHAR(50),
+    end_lng            NVARCHAR(50),
+    member_casual      NVARCHAR(50)
 );
 GO
-CREATE TABLE METEO_HEURE (
-    id_meteo NVARCHAR (40) PRIMARY KEY,
-    date_meteo NVARCHAR (40) NOT NULL,
-    heure NVARCHAR (40) NOT NULL,
-    temperature NVARCHAR (40) NOT NULL,
-    visibilite NVARCHAR (40) NOT NULL,
-    vitesse_vent NVARCHAR (40) NOT NULL,
-    pluie NVARCHAR (40) NOT NULL,
-    prob_precipitation NVARCHAR (40) NOT NULL
+CREATE TABLE sWEATHER (
+    weather_id                 NVARCHAR(50),
+    weather_date               NVARCHAR(50),
+    temperature_2m             NVARCHAR(50),
+    visibility                 NVARCHAR(50),
+    wind_speed_10m             NVARCHAR(50),
+    rain                       NVARCHAR(50),
+    snowfall                   NVARCHAR(50),
+    snow_depth                 NVARCHAR(50),
+    precipitation_probability  NVARCHAR(50)
 );
 GO
-CREATE TABLE RENOMMAGE_STATION (
-    id_renommage NVARCHAR (40) PRIMARY KEY,
-    ancien_nom NVARCHAR (40) NOT NULL,
-    nouveau_nom NVARCHAR (40) NOT NULL,
-    date_effet NVARCHAR (40) NOT NULL
+CREATE TABLE sSTATION_RENAME (
+    ancien_nom   NVARCHAR(255),
+    nouveau_nom  NVARCHAR(255),
+    date_effet   NVARCHAR(50)
 );
 GO
-CREATE TABLE INCIDENT (
-    id_incident NVARCHAR (40) PRIMARY KEY,
-    station_concernee NVARCHAR (40) NOT NULL,
-    message_incident NVARCHAR (40) NOT NULL,
-    date_incident NVARCHAR (40) NOT NULL,
-    heure_incident NVARCHAR (40) NOT NULL
+CREATE TABLE sTECHNICAL_INCIDENT (
+    log_time   NVARCHAR(50),
+    log_level  NVARCHAR(20),
+    station    NVARCHAR(50),
+    msg        NVARCHAR(255)
 );
+GO
+CREATE TABLE sSTATION_STATE (
+    collected_at_utc          NVARCHAR(50),
+    station_name              NVARCHAR(255),
+    station_id                NVARCHAR(50),
+    num_bikes_available       NVARCHAR(50),
+    num_bikes_disabled        NVARCHAR(50),
+    num_docks_available       NVARCHAR(50),
+    num_docks_disabled        NVARCHAR(50),
+    is_installed              NVARCHAR(50),
+    is_renting                NVARCHAR(50),
+    is_returning              NVARCHAR(50),
+    last_reported             NVARCHAR(50),
+    legacy_id                 NVARCHAR(50),
+    num_ebikes_available      NVARCHAR(50),
+    num_scooters_available    NVARCHAR(50),
+    num_scooters_unavailable  NVARCHAR(50),
+    eightd_has_available_keys NVARCHAR(50)
+);
+GO
+CREATE TABLE MAINTENANCE (
+    maintenance_id NVARCHAR (40) PRIMARY KEY,
+    target_bike NVARCHAR (40) NOT NULL,
+    maintenance_date NVARCHAR (40) NOT NULL,
+    breakdown NVARCHAR (40) NOT NULL,
+    team_assigned NVARCHAR (40) NOT NULL,
+    maintenance_duration NVARCHAR (40) NOT NULL
+);
+GO
+--Table Filling--
+--sRIDE--------------------------------------------------------------------------------------------------
+GO
+TRUNCATE TABLE sRIDE
+BULK INSERT sRIDE
+FROM 'C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202609-citibike-tripdata.csv'
+WITH (
+    DATAFILETYPE = 'char',
+    FIELDQUOTE = '"',
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    FIRSTROW = 2,
+    CODEPAGE = '65001',
+    MAXERRORS = 100
+);
+SELECT * FROM sRIDE
+GO
+---sWEATHER------------------------------------------------------------------------------------------------------
+
+TRUNCATE TABLE sWEATHER
+BULK INSERT sWEATHER
+FROM 'C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\OMHW-hourly-data.csv'
+WITH (
+    DATAFILETYPE = 'char',
+    FIELDQUOTE = '"',
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    FIRSTROW = 2,
+    CODEPAGE = '65001',
+    MAXERRORS = 100
+);
+SELECT * FROM sWEATHER
+GO
+---sSTATION_RENAME------------------------------------------------------------------------------------------------------
+
+TRUNCATE TABLE sSTATION_RENAME
+BULK INSERT sSTATION_RENAME
+FROM 'C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\renommage_stations.csv'
+WITH (
+    DATAFILETYPE = 'char',
+    FIELDQUOTE = '"',
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    FIRSTROW = 2,
+    CODEPAGE = '65001',
+    MAXERRORS = 100
+);
+SELECT * FROM sSTATION_RENAME
+GO
+
+---sTECHNICAL_INCIDENT------------------------------------------------------------------------------------------------------
+TRUNCATE TABLE sTECHNICAL_INCIDENT
+BULK INSERT sTECHNICAL_INCIDENT
+FROM 'C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\journal_incidents.csv'
+WITH (
+    DATAFILETYPE = 'char',
+    FIELDQUOTE = '"',
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    FIRSTROW = 2,
+    CODEPAGE = '65001',
+    MAXERRORS = 100
+);
+SELECT * FROM sTECHNICAL_INCIDENT
+GO
+
+---sSTATION_STATE------------------------------------------------------------------------------------------------------
+TRUNCATE TABLE sSTATION_STATE
+DECLARE @json NVARCHAR(MAX);
+SELECT @json = BulkColumn
+FROM OPENROWSET(BULK 'Raw 12-2-2026\citibike_snapshot_20261202T164800.json', SINGLE_CLOB) AS f;
+INSERT INTO sSTATION_STATE
+SELECT
+    JSON_VALUE(@json, '$.collected_at_utc'),
+    s.station_name, s.station_id,
+    s.num_bikes_available, s.num_bikes_disabled,
+    s.num_docks_available, s.num_docks_disabled,
+    s.is_installed, s.is_renting, s.is_returning,
+    s.last_reported, s.legacy_id,
+    s.num_ebikes_available, s.num_scooters_available,
+    s.num_scooters_unavailable, s.eightd_has_available_keys
+FROM OPENJSON(@json, '$.station_status.data.stations')
+WITH (
+    station_name              NVARCHAR(255) '$.station_name',
+    station_id                NVARCHAR(50)  '$.station_id',
+    num_bikes_available       NVARCHAR(50)  '$.num_bikes_available',
+    num_bikes_disabled        NVARCHAR(50)  '$.num_bikes_disabled',
+    num_docks_available       NVARCHAR(50)  '$.num_docks_available',
+    num_docks_disabled        NVARCHAR(50)  '$.num_docks_disabled',
+    is_installed              NVARCHAR(50)  '$.is_installed',
+    is_renting                NVARCHAR(50)  '$.is_renting',
+    is_returning              NVARCHAR(50)  '$.is_returning',
+    last_reported             NVARCHAR(50)  '$.last_reported',
+    legacy_id                 NVARCHAR(50)  '$.legacy_id',
+    num_ebikes_available      NVARCHAR(50)  '$.num_ebikes_available',
+    num_scooters_available    NVARCHAR(50)  '$.num_scooters_available',
+    num_scooters_unavailable  NVARCHAR(50)  '$.num_scooters_unavailable',
+    eightd_has_available_keys NVARCHAR(50)  '$.eightd_has_available_keys'
+) AS s;
+SELECT * FROM sSTATION_STATE
+
+---s------------------------------------------------------------------------------------------------------
