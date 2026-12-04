@@ -65,13 +65,13 @@ CREATE TABLE sSTATION_STATE (
     eightd_has_available_keys NVARCHAR(50)
 );
 GO
-CREATE TABLE MAINTENANCE (
-    maintenance_id NVARCHAR (40) PRIMARY KEY,
-    target_bike NVARCHAR (40) NOT NULL,
-    maintenance_date NVARCHAR (40) NOT NULL,
-    breakdown NVARCHAR (40) NOT NULL,
-    team_assigned NVARCHAR (40) NOT NULL,
-    maintenance_duration NVARCHAR (40) NOT NULL
+CREATE TABLE sMAINTENANCE (
+    ordre_travail    NVARCHAR(50),
+    station_ou_velo  NVARCHAR(50),
+    date_maintenance NVARCHAR(50),
+    panne            NVARCHAR(100),
+    equipe           NVARCHAR(100),
+    duree_h          NVARCHAR(50)
 );
 GO
 --Table Filling--
@@ -79,7 +79,7 @@ GO
 GO
 TRUNCATE TABLE sRIDE
 BULK INSERT sRIDE
-FROM 'C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202609-citibike-tripdata.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202610-citibike-tripdata.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -95,7 +95,7 @@ GO
 
 TRUNCATE TABLE sWEATHER
 BULK INSERT sWEATHER
-FROM 'C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\OMHW-hourly-data.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\OMHW-hourly-data.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -111,7 +111,7 @@ GO
 
 TRUNCATE TABLE sSTATION_RENAME
 BULK INSERT sSTATION_RENAME
-FROM 'C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\renommage_stations.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\renommage_stations.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -127,7 +127,7 @@ GO
 ---sTECHNICAL_INCIDENT------------------------------------------------------------------------------------------------------
 TRUNCATE TABLE sTECHNICAL_INCIDENT
 BULK INSERT sTECHNICAL_INCIDENT
-FROM 'C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\journal_incidents.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\journal_incidents.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -144,7 +144,7 @@ GO
 TRUNCATE TABLE sSTATION_STATE
 DECLARE @json NVARCHAR(MAX);
 SELECT @json = BulkColumn
-FROM OPENROWSET(BULK 'Raw 12-2-2026\citibike_snapshot_20261202T164800.json', SINGLE_CLOB) AS f;
+FROM OPENROWSET(BULK 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\citibike_snapshot_20261202T164800.json', SINGLE_CLOB) AS f;
 INSERT INTO sSTATION_STATE
 SELECT
     JSON_VALUE(@json, '$.collected_at_utc'),
@@ -175,4 +175,27 @@ WITH (
 ) AS s;
 SELECT * FROM sSTATION_STATE
 
----s------------------------------------------------------------------------------------------------------
+---sMAINTENANCE------------------------------------------------------------------------------------------------------
+TRUNCATE TABLE sMAINTENANCE
+BULK INSERT sMAINTENANCE
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\tickets_maintenance.csv'
+WITH (
+    DATAFILETYPE = 'char',
+    FIELDQUOTE = '"',
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    FIRSTROW = 2,
+    CODEPAGE = '65001',
+    MAXERRORS = 100
+);
+SELECT * FROM sMAINTENANCE
+GO
+
+
+--TEST raw per TABLE
+SELECT COUNT (*) as ride FROM sRIDE
+SELECT COUNT (*) as weather FROM sWEATHER
+SELECT COUNT (*) as station_rename FROM sSTATION_RENAME
+SELECT COUNT (*) as technical_incident FROM sTECHNICAL_INCIDENT
+SELECT COUNT (*) as station_state FROM sSTATION_STATE
+SELECT COUNT (*) as maintenance FROM sMAINTENANCE
