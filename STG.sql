@@ -5,6 +5,8 @@ USE staging
 GO
 
 --Tables Creation--
+DROP TABLE IF EXISTS sRIDE;
+GO
 CREATE TABLE sRIDE (
     ride_id            NVARCHAR(50),
     rideable_type      NVARCHAR(50),
@@ -21,6 +23,8 @@ CREATE TABLE sRIDE (
     member_casual      NVARCHAR(50)
 );
 GO
+DROP TABLE IF EXISTS sWEATHER;
+GO
 CREATE TABLE sWEATHER (
     weather_id                 NVARCHAR(50),
     weather_date               NVARCHAR(50),
@@ -33,11 +37,15 @@ CREATE TABLE sWEATHER (
     precipitation_probability  NVARCHAR(50)
 );
 GO
+DROP TABLE IF EXISTS sSTATION_RENAME;
+GO
 CREATE TABLE sSTATION_RENAME (
     ancien_nom   NVARCHAR(255),
     nouveau_nom  NVARCHAR(255),
     date_effet   NVARCHAR(50)
 );
+GO
+DROP TABLE IF EXISTS sTECHNICAL_INCIDENT;
 GO
 CREATE TABLE sTECHNICAL_INCIDENT (
     log_time   NVARCHAR(50),
@@ -45,6 +53,8 @@ CREATE TABLE sTECHNICAL_INCIDENT (
     station    NVARCHAR(50),
     msg        NVARCHAR(255)
 );
+GO
+DROP TABLE IF EXISTS sSTATION_STATE;
 GO
 CREATE TABLE sSTATION_STATE (
     collected_at_utc          NVARCHAR(50),
@@ -65,6 +75,8 @@ CREATE TABLE sSTATION_STATE (
     eightd_has_available_keys NVARCHAR(50)
 );
 GO
+DROP TABLE IF EXISTS sMAINTENANCE;
+GO
 CREATE TABLE sMAINTENANCE (
     ordre_travail    NVARCHAR(50),
     station_ou_velo  NVARCHAR(50),
@@ -76,8 +88,31 @@ CREATE TABLE sMAINTENANCE (
 GO
 --Table Filling--
 --sRIDE--------------------------------------------------------------------------------------------------
-GO
 TRUNCATE TABLE sRIDE
+BULK INSERT sRIDE
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202608-citibike-tripdata.csv'
+WITH (
+    DATAFILETYPE = 'char',
+    FIELDQUOTE = '"',
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    FIRSTROW = 2,
+    CODEPAGE = '65001',
+    MAXERRORS = 100
+);
+GO
+BULK INSERT sRIDE
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202609-citibike-tripdata.csv'
+WITH (
+    DATAFILETYPE = 'char',
+    FIELDQUOTE = '"',
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    FIRSTROW = 2,
+    CODEPAGE = '65001',
+    MAXERRORS = 100
+);
+GO
 BULK INSERT sRIDE
 FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202610-citibike-tripdata.csv'
 WITH (
@@ -89,7 +124,6 @@ WITH (
     CODEPAGE = '65001',
     MAXERRORS = 100
 );
-SELECT * FROM sRIDE
 GO
 ---sWEATHER------------------------------------------------------------------------------------------------------
 
@@ -105,7 +139,6 @@ WITH (
     CODEPAGE = '65001',
     MAXERRORS = 100
 );
-SELECT * FROM sWEATHER
 GO
 ---sSTATION_RENAME------------------------------------------------------------------------------------------------------
 
@@ -121,7 +154,6 @@ WITH (
     CODEPAGE = '65001',
     MAXERRORS = 100
 );
-SELECT * FROM sSTATION_RENAME
 GO
 
 ---sTECHNICAL_INCIDENT------------------------------------------------------------------------------------------------------
@@ -137,7 +169,6 @@ WITH (
     CODEPAGE = '65001',
     MAXERRORS = 100
 );
-SELECT * FROM sTECHNICAL_INCIDENT
 GO
 
 ---sSTATION_STATE------------------------------------------------------------------------------------------------------
@@ -173,7 +204,6 @@ WITH (
     num_scooters_unavailable  NVARCHAR(50)  '$.num_scooters_unavailable',
     eightd_has_available_keys NVARCHAR(50)  '$.eightd_has_available_keys'
 ) AS s;
-SELECT * FROM sSTATION_STATE
 
 ---sMAINTENANCE------------------------------------------------------------------------------------------------------
 TRUNCATE TABLE sMAINTENANCE
@@ -188,7 +218,6 @@ WITH (
     CODEPAGE = '65001',
     MAXERRORS = 100
 );
-SELECT * FROM sMAINTENANCE
 GO
 
 
@@ -199,3 +228,11 @@ SELECT COUNT (*) as station_rename FROM sSTATION_RENAME
 SELECT COUNT (*) as technical_incident FROM sTECHNICAL_INCIDENT
 SELECT COUNT (*) as station_state FROM sSTATION_STATE
 SELECT COUNT (*) as maintenance FROM sMAINTENANCE
+
+
+SELECT TOP 5 * FROM sTECHNICAL_INCIDENT
+SELECT TOP 5 * FROM sWEATHER
+SELECT TOP 5 * FROM sRIDE
+SELECT TOP 5 * FROM sSTATION_RENAME
+SELECT TOP 5 * FROM sSTATION_STATE
+SELECT TOP 5 * FROM sMAINTENANCE
