@@ -2,27 +2,29 @@
 """
 Collecte d'instantanés du flux GBFS de Citi Bike (station_information + station_status).
 
-Le flux ne conserve pas d'historique : on enregistre donc un fichier JSON
-par instantané, toutes les 15 minutes.
+Le flux ne conserve pas d'historique : on ajoute donc un instantané toutes les
+15 minutes dans UN SEUL fichier JSON (toujours le même, mis à jour à chaque fois).
+
+Chaque station contient : nom, latitude, longitude + les champs de statut
+(vélos disponibles, bornes libres, etc.).
 
 Usage :
-    python collect_citibike.py                  # boucle infinie, toutes les 15 min
-    python collect_citibike.py --once           # un seul instantané (pour cron)
-    python collect_citibike.py --out data --interval 900
-
-Exemple cron (toutes les 15 min) :
-    */15 * * * * /usr/bin/python3 /chemin/collect_citibike.py --once --out /chemin/data
+    python API_GBFS.py                  # boucle infinie, toutes les 15 min
+    python API_GBFS.py --once           # un seul instantané (pour cron)
+    python API_GBFS.py --latest-only    # le fichier ne garde que le dernier instantané
 
 Dépendances : aucune (bibliothèque standard uniquement).
 """
 import argparse
 import json
+import os
 import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_OUT = r"C:\Users\fingx\OneDrive\Dokumente\University\DB engineering\Projet-Semestre-SGBD\Docs\Flux GBFS de Citi Bike"
+DEFAULT_OUT = r"C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026"
+DEFAULT_FILENAME = "citibike_snapshots.json"
 
 GBFS_ROOT = "https://gbfs.citibikenyc.com/gbfs/gbfs.json"
 # URLs de secours si la découverte via gbfs.json échoue
@@ -54,49 +56,89 @@ def discover_feeds():
         return FALLBACK
 
 
-def take_snapshot(out_dir: Path, wanted):
+def build_snapshot():
+    """Récupère les deux flux et fusionne nom + position dans chaque station du statut."""
     feeds = discover_feeds()
     now = datetime.now(timezone.utc)
-    snapshot = {"collected_at_utc": now.isoformat()}
-    for name in wanted:
-        snapshot[name] = fetch_json(feeds[name])
 
-    # Les noms ne sont que dans station_information : on s'en sert pour
-    # ajouter "station_name" en tête de chaque station du statut.
-    if "station_status" in wanted:
-        info = snapshot.get("station_information") or fetch_json(feeds["station_information"])
-        names = {s["station_id"]: s.get("name") for s in info["data"]["stations"]}
-        snapshot["station_status"]["data"]["stations"] = [
-            {"station_name": names.get(s["station_id"]), **s}
-            for s in snapshot["station_status"]["data"]["stations"]
-        ]
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"citibike_snapshot_{now.strftime('%Y%m%dT%H%M%SZ')}.json"
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(snapshot, f, ensure_ascii=False, indent=2)
-    counts = ", ".join(f"{len(snapshot[n]['data']['stations'])} ({n})" for n in wanted)
-    print(f"[ok] {path.name} — stations : {counts}")
+    info = fetch_json(feeds["station_information"])
+    status = fetch_json(feeds["station_status"])
+
+    # Nom et position ne sont que dans station_information
+    infos = {s["station_id"]: s for s in info["data"]["stations"]}
+
+    stations = []
+    for s in status["data"]["stations"]:
+        i = infos.get(s["station_id"], {})
+        # Ordre : station_name, puis les champs du statut dans leur ordre d'origine,
+        # puis lat / lon à la fin
+        stations.append({
+            "station_name": i.get("name"),
+            **s,
+            "lat": i.get("lat"),
+            "lon": i.get("lon"),
+        })
+
+    # On garde la structure d'origine : le flux station_status complet,
+    # dont la liste des stations est remplacée par la version enrichie
+    status["data"]["stations"] = stations
+    return {
+        "collected_at_utc": now.isoformat(),
+        "station_status": status,
+    }
+
+
+def update_file(path: Path, snapshot: dict, latest_only: bool):
+    """Ajoute l'instantané au fichier unique (ou le remplace si latest_only)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    nb_stations = len(snapshot["station_status"]["data"]["stations"])
+
+    if latest_only:
+        # Le fichier contient un seul instantané, dans la structure d'origine
+        content = snapshot
+        total = 1
+    else:
+        # Le fichier contient une liste d'instantanés, chacun dans la structure d'origine
+        snapshots = []
+        if path.exists():
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    existing = json.load(f)
+                # Accepte aussi un ancien fichier contenant un seul instantané
+                snapshots = existing if isinstance(existing, list) else [existing]
+            except Exception as e:
+                print(f"[warn] fichier existant illisible ({e}), il sera recréé")
+        snapshots.append(snapshot)
+        content = snapshots
+        total = len(snapshots)
+
+    # Écriture atomique : on écrit dans un fichier temporaire puis on remplace,
+    # pour ne jamais corrompre le fichier si le script est interrompu.
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(content, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+    print(f"[ok] {path.name} mis à jour — {nb_stations} stations, "
+          f"{total} instantané(s) au total")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=DEFAULT_OUT, help="dossier de sortie")
+    ap.add_argument("--file", default=DEFAULT_FILENAME, help="nom du fichier JSON unique")
     ap.add_argument("--interval", type=int, default=900, help="secondes entre deux instantanés (défaut 900 = 15 min)")
     ap.add_argument("--once", action="store_true", help="un seul instantané puis quitter")
-    ap.add_argument(
-        "--feeds",
-        nargs="+",
-        default=["station_status"],
-        choices=["station_status", "station_information"],
-        help="flux à enregistrer (défaut : station_status uniquement)",
-    )
+    ap.add_argument("--latest-only", action="store_true",
+                    help="écrase le fichier à chaque fois (ne garde que le dernier instantané)")
     args = ap.parse_args()
-    out_dir = Path(args.out)
+    path = Path(args.out) / args.file
 
     while True:
         start = time.time()
         try:
-            take_snapshot(out_dir, args.feeds)
+            update_file(path, build_snapshot(), args.latest_only)
         except Exception as e:
             print(f"[erreur] {e}")
         if args.once:

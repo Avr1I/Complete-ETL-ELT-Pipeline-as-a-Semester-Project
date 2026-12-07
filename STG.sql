@@ -9,8 +9,8 @@ EXEC update_stgStation_state
 EXEC TEST1
 GO
 
-
-
+DROP PROCEDURE  creation_insertion1
+DROP PROCEDURE  update_stgStation_state
 
 
 
@@ -84,7 +84,9 @@ CREATE TABLE sSTATION_STATE (
     num_ebikes_available      NVARCHAR(50),
     num_scooters_available    NVARCHAR(50),
     num_scooters_unavailable  NVARCHAR(50),
-    eightd_has_available_keys NVARCHAR(50)
+    eightd_has_available_keys NVARCHAR(50),
+    lat                       NVARCHAR(50),
+    lon                       NVARCHAR(50)
 );
 
 DROP TABLE IF EXISTS sMAINTENANCE;
@@ -102,7 +104,7 @@ CREATE TABLE sMAINTENANCE (
 --sRIDE--------------------------------------------------------------------------------------------------
 TRUNCATE TABLE sRIDE
 BULK INSERT sRIDE
-FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202608-citibike-tripdata.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\JC-202608-citibike-tripdata.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -114,7 +116,7 @@ WITH (
 );
 
 BULK INSERT sRIDE
-FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202609-citibike-tripdata.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\JC-202609-citibike-tripdata.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -126,7 +128,7 @@ WITH (
 );
 
 BULK INSERT sRIDE
-FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\JC-202610-citibike-tripdata.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\JC-202610-citibike-tripdata.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -141,7 +143,7 @@ WITH (
 
 TRUNCATE TABLE sWEATHER
 BULK INSERT sWEATHER
-FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\OMHW-hourly-data.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\OMHW-hourly-data.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -156,7 +158,7 @@ WITH (
 
 TRUNCATE TABLE sSTATION_RENAME
 BULK INSERT sSTATION_RENAME
-FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\renommage_stations.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\renommage_stations.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -171,7 +173,7 @@ WITH (
 ---sTECHNICAL_INCIDENT------------------------------------------------------------------------------------------------------
 TRUNCATE TABLE sTECHNICAL_INCIDENT
 BULK INSERT sTECHNICAL_INCIDENT
-FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\journal_incidents.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\journal_incidents.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -186,7 +188,7 @@ WITH (
 ---sMAINTENANCE------------------------------------------------------------------------------------------------------
 TRUNCATE TABLE sMAINTENANCE
 BULK INSERT sMAINTENANCE
-FROM 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\tickets_maintenance.csv'
+FROM 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\tickets_maintenance.csv'
 WITH (
     DATAFILETYPE = 'char',
     FIELDQUOTE = '"',
@@ -206,7 +208,7 @@ BEGIN
 TRUNCATE TABLE sSTATION_STATE
 DECLARE @json NVARCHAR(MAX);
 SELECT @json = BulkColumn
-FROM OPENROWSET(BULK 'C:\Users\fingx\Documents\University\DB engineering\Projet-Semestre-SGBD\Raw 12-2-2026\citibike_snapshot_20261202T164800.json', SINGLE_CLOB) AS f;
+FROM OPENROWSET(BULK 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\citibike_snapshots.json', SINGLE_CLOB) AS f;
 INSERT INTO sSTATION_STATE
 SELECT
     JSON_VALUE(@json, '$.collected_at_utc'),
@@ -216,7 +218,8 @@ SELECT
     s.is_installed, s.is_renting, s.is_returning,
     s.last_reported, s.legacy_id,
     s.num_ebikes_available, s.num_scooters_available,
-    s.num_scooters_unavailable, s.eightd_has_available_keys
+    s.num_scooters_unavailable, s.eightd_has_available_keys,
+    s.lat, s.lon
 FROM OPENJSON(@json, '$.station_status.data.stations')
 WITH (
     station_name              NVARCHAR(255) '$.station_name',
@@ -233,7 +236,9 @@ WITH (
     num_ebikes_available      NVARCHAR(50)  '$.num_ebikes_available',
     num_scooters_available    NVARCHAR(50)  '$.num_scooters_available',
     num_scooters_unavailable  NVARCHAR(50)  '$.num_scooters_unavailable',
-    eightd_has_available_keys NVARCHAR(50)  '$.eightd_has_available_keys'
+    eightd_has_available_keys NVARCHAR(50)  '$.eightd_has_available_keys',
+    lat                       NVARCHAR(50)  '$.lat',
+    lon                       NVARCHAR(50)  '$.lon'
 ) AS s;
 END;
 GO
