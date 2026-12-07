@@ -87,10 +87,11 @@ UPDATE odsSTATION_STATE
         station_name = NULLIF(LTRIM(RTRIM(station_name)), '');
 
     DELETE FROM odsSTATION_STATE
-    WHERE station_id IS NULL OR collected_at_utc IS NULL OR num_bikes_available IS NULL OR num_bikes_disabled IS NULL 
+    WHERE station_id IS NULL OR collected_at_utc IS NULL OR num_bikes_available IS NULL OR num_bikes_disabled IS NULL OR lat IS NULL OR lon IS NULL
         OR num_docks_available IS NULL OR num_docks_disabled IS NULL OR num_scooters_available IS NULL OR num_scooters_unavailable IS NULL
        OR num_bikes_available < 0 OR num_docks_available < 0
-       OR num_bikes_disabled  < 0 OR num_docks_disabled  < 0;
+       OR num_bikes_disabled  < 0 OR num_docks_disabled  < 0
+       OR lat NOT BETWEEN -90 AND 90 OR lon NOT BETWEEN -180 AND 180;
 
     WITH d AS (SELECT ROW_NUMBER() OVER (PARTITION BY station_id, collected_at_utc ORDER BY station_state_id) rn FROM odsSTATION_STATE)
     DELETE FROM d WHERE rn > 1;
@@ -121,6 +122,7 @@ GO
 
 
 ---------------------------------------------------------------------creation et insertion dans les tables-------------------------
+DROP PROCEDURE creation_insertion2
 CREATE PROCEDURE creation_insertion2
 AS
 BEGIN
@@ -201,7 +203,9 @@ BEGIN
         num_ebikes_available      INT,
         num_scooters_available    INT,
         num_scooters_unavailable  INT,
-        eightd_has_available_keys BIT
+        eightd_has_available_keys BIT,
+        lat_station               DECIMAL (6,6),
+        lon_station               DECIMAL (6,6)
     );
 
 
@@ -227,8 +231,8 @@ BEGIN
     SELECT
         ride_id,
         rideable_type,
-        TRY_CONVERT(DATETIME2(3), REPLACE(started_date, '"', '')),
-        TRY_CONVERT(DATETIME2(3), REPLACE(ended_date, '"', '')),
+        TRY_CONVERT(DATETIME2(3), REPLACE(started_at, '"', '')),
+        TRY_CONVERT(DATETIME2(3), REPLACE(ended_at, '"', '')),
         start_station_name,
         start_station_id,
         end_station_name,
@@ -269,9 +273,9 @@ BEGIN
 
     TRUNCATE TABLE odsTECHNICAL_INCIDENT;
 
-    INSERT INTO odsTECHNICAL_INCIDENT (log_date, log_level, station, msg)
+    INSERT INTO odsTECHNICAL_INCIDENT (log_time, log_level, station, msg)
     SELECT
-        TRY_CONVERT(DATETIME2(3), REPLACE(log_date, '"', '')),
+        TRY_CONVERT(DATETIME2(3), REPLACE(log_time, '"', '')),
         log_level,
         TRY_CONVERT(DECIMAL(6,2), REPLACE(station, '"', '')),
         msg
@@ -314,12 +318,13 @@ GO
 
 
 -----------------------------------------------------------------------------filling table odsStation_state--------------------------
+DROP PROCEDURE update_odsStation_state
 CREATE PROCEDURE update_odsStation_state
     AS BEGIN
         TRUNCATE TABLE odsSTATION_STATE
         INSERT INTO odsSTATION_STATE
         SELECT
-            TRY_CONVERT(DATETIME2(3), REPLACE(collected_date, '"', '')),
+            TRY_CONVERT(DATETIME2(3), REPLACE(collected_at_utc, '"', '')),
             station_name,
             station_id,
             TRY_CONVERT(INT, num_bikes_available),
@@ -334,7 +339,9 @@ CREATE PROCEDURE update_odsStation_state
             TRY_CONVERT(INT, num_ebikes_available),
             TRY_CONVERT(INT, num_scooters_available),
             TRY_CONVERT(INT, num_scooters_unavailable),
-            TRY_CONVERT(BIT, eightd_has_available_keys)
+            TRY_CONVERT(BIT, eightd_has_available_keys),
+            TRY_CONVERT(DECIMAL(6,6), REPLACE(lat_station, CHAR(13), '')),
+            TRY_CONVERT(DECIMAL(6,6), REPLACE(lon_station, CHAR(13), ''))
         FROM staging.dbo.sSTATION_STATE;
     END
 GO
