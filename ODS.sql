@@ -1,5 +1,5 @@
 CREATE DATABASE ods
-GO;
+GO
 USE ods
 GO
 
@@ -40,11 +40,11 @@ BEGIN
 
     -- odsWEATHER
     DELETE FROM odsWEATHER
-    WHERE weather_date IS NULL OR temperature_2m IS NULL OR weather_hour IS NULL
+    WHERE weather_at IS NULL OR temperature_2m IS NULL OR weather_hour IS NULL
        OR rain < 0 OR snowfall < 0 OR snow_depth < 0 OR wind_speed_10m < 0
        OR precipitation_probability NOT BETWEEN 0 AND 100;
 
-    WITH d AS (SELECT ROW_NUMBER() OVER (PARTITION BY weather_date ORDER BY weather_id) rn FROM odsWEATHER)
+    WITH d AS (SELECT ROW_NUMBER() OVER (PARTITION BY weather_at ORDER BY weather_id) rn FROM odsWEATHER)
     DELETE FROM d WHERE rn > 1;
 
     -- odsTECHNICAL_INCIDENT
@@ -87,11 +87,11 @@ UPDATE odsSTATION_STATE
         station_name = NULLIF(LTRIM(RTRIM(station_name)), '');
 
     DELETE FROM odsSTATION_STATE
-    WHERE station_id IS NULL OR collected_at_utc IS NULL OR num_bikes_available IS NULL OR num_bikes_disabled IS NULL OR lat_station IS NULL OR lon_station IS NULL
+    WHERE station_id IS NULL OR collected_at_utc IS NULL OR num_bikes_available IS NULL OR num_bikes_disabled IS NULL OR lat IS NULL OR lon IS NULL
         OR num_docks_available IS NULL OR num_docks_disabled IS NULL OR num_scooters_available IS NULL OR num_scooters_unavailable IS NULL
        OR num_bikes_available < 0 OR num_docks_available < 0
        OR num_bikes_disabled  < 0 OR num_docks_disabled  < 0
-       OR lat_station NOT BETWEEN -90 AND 90 OR lon_station NOT BETWEEN -180 AND 180;
+       OR lat NOT BETWEEN -90 AND 90 OR lon NOT BETWEEN -180 AND 180;
 
     WITH d AS (SELECT ROW_NUMBER() OVER (PARTITION BY station_id, collected_at_utc ORDER BY station_state_id) rn FROM odsSTATION_STATE)
     DELETE FROM d WHERE rn > 1;
@@ -204,8 +204,8 @@ BEGIN
         num_scooters_available    INT,
         num_scooters_unavailable  INT,
         eightd_has_available_keys BIT,
-        lat_station               DECIMAL (6,6),
-        lon_station               DECIMAL (6,6)
+        lat               DECIMAL (9,6),
+        lon               DECIMAL (9,6)
     );
 
 
@@ -242,7 +242,7 @@ BEGIN
         TRY_CONVERT(DECIMAL(9,6), end_lat),
         TRY_CONVERT(DECIMAL(9,6), end_lng),
         member_casual
-    FROM staging.dbo.sRIDE;
+    FROM stg.dbo.sRIDE;
 
 
     TRUNCATE TABLE odsWEATHER;
@@ -258,7 +258,7 @@ BEGIN
         TRY_CONVERT(DECIMAL(6,2), snowfall),
         TRY_CONVERT(DECIMAL(6,3), snow_depth),
         TRY_CONVERT(DECIMAL(6,2), REPLACE(precipitation_probability, CHAR(13), ''))
-    FROM staging.dbo.sWEATHER;
+    FROM stg.dbo.sWEATHER;
 
 
     TRUNCATE TABLE odsSTATION_RENAME;
@@ -268,7 +268,7 @@ BEGIN
         ancien_nom,
         nouveau_nom,
         TRY_CONVERT(DATE, REPLACE(date_effet, CHAR(13), ''), 121)
-    FROM staging.dbo.sSTATION_RENAME;
+    FROM stg.dbo.sSTATION_RENAME;
 
 
     TRUNCATE TABLE odsTECHNICAL_INCIDENT;
@@ -279,7 +279,7 @@ BEGIN
         log_level,
         TRY_CONVERT(DECIMAL(6,2), REPLACE(station, '"', '')),
         msg
-    FROM staging.dbo.sTECHNICAL_INCIDENT;
+    FROM stg.dbo.sTECHNICAL_INCIDENT;
 
 
     TRUNCATE TABLE odsMAINTENANCE;
@@ -311,7 +311,7 @@ BEGIN
         equipe,
         TRY_CONVERT(DECIMAL(6,2), REPLACE(duree_h, '"', ''))
 
-    FROM staging.dbo.sMAINTENANCE;
+    FROM stg.dbo.sMAINTENANCE;
 
 END;
 GO
@@ -340,12 +340,15 @@ CREATE PROCEDURE update_odsStation_state
             TRY_CONVERT(INT, num_scooters_available),
             TRY_CONVERT(INT, num_scooters_unavailable),
             TRY_CONVERT(BIT, eightd_has_available_keys),
-            TRY_CONVERT(DECIMAL(6,6), REPLACE(lat_station, CHAR(13), '')),
-            TRY_CONVERT(DECIMAL(6,6), REPLACE(lon_station, CHAR(13), ''))
-        FROM staging.dbo.sSTATION_STATE;
+            TRY_CONVERT(DECIMAL(9,6), REPLACE(lat, CHAR(13), '')),
+            TRY_CONVERT(DECIMAL(9,6), REPLACE(lon, CHAR(13), ''))
+        FROM stg.dbo.sSTATION_STATE;
     END
 GO
  
+SELECT COLUMN_NAME
+FROM staging.INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME = 'sSTATION_STATE';
 
 --------------------------------------------------------------test--------------------------------------------------------------
 CREATE PROCEDURE TEST2

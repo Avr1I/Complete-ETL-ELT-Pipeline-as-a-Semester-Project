@@ -1,7 +1,13 @@
 --Database Ceation--
-CREATE DATABASE staging;
+CREATE DATABASE stg;
 GO
-USE staging
+USE stg
+GO
+
+USE master;
+GO
+
+DROP DATABASE staging;
 GO
 
 EXEC creation_insertion1;
@@ -256,7 +262,6 @@ BEGIN
     ) AS s;
 END;
 GO
-
 
 
 CREATE PROCEDURE TEST1
