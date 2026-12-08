@@ -21,53 +21,65 @@ GO
 
 
 -------------------------------------------------------------------------cleaning tables-----------------------------
-DROP PROCEDURE clean_ods_table
-CREATE PROCEDURE clean_ods_table
+CREATE OR ALTER PROCEDURE clean_ods_table
 AS
 BEGIN
- -- odsRIDE
+    ---------- odsRIDE ----------
     UPDATE odsRIDE
     SET rideable_type      = LOWER(LTRIM(RTRIM(rideable_type))),
-        member_casual      = LOWER(LTRIM(RTRIM(member_casual))),
+        member_casual      = LOWER(LTRIM(RTRIM(REPLACE(REPLACE(member_casual, CHAR(13), ''), CHAR(10), '')))),
         start_station_name = NULLIF(LTRIM(RTRIM(start_station_name)), ''),
         end_station_name   = NULLIF(LTRIM(RTRIM(end_station_name)), '');
 
     DELETE FROM odsRIDE
-    WHERE started_at IS NULL OR ended_at IS NULL OR started_hour IS NULL OR ended_hour IS NULL OR end_station_name IS NULL OR end_station_id IS NULL OR end_lat IS NULL OR end_lng IS NULL 
-       OR DATEDIFF(SECOND, started_at, ended_at) NOT BETWEEN 60 AND 86400
-       OR start_lat NOT BETWEEN -90 AND 90   OR end_lat NOT BETWEEN -90 AND 90 
+    WHERE started_at IS NULL OR ended_at IS NULL
+       OR started_hour IS NULL OR ended_hour IS NULL
+       OR start_station_id IS NULL OR end_station_id IS NULL
+       OR end_station_name IS NULL
+       OR start_lat IS NULL OR start_lng IS NULL
+       OR end_lat   IS NULL OR end_lng   IS NULL
+       OR (DATEDIFF(DAY, started_at, ended_at) * 86400
+           + DATEDIFF(SECOND, started_hour, ended_hour)) NOT BETWEEN 60 AND 86400
+       OR start_lat NOT BETWEEN -90 AND 90   OR end_lat NOT BETWEEN -90 AND 90
        OR start_lng NOT BETWEEN -180 AND 180 OR end_lng NOT BETWEEN -180 AND 180;
 
-    -- odsWEATHER
+    ---------- odsWEATHER ----------
     DELETE FROM odsWEATHER
-    WHERE weather_at IS NULL OR temperature_2m IS NULL OR weather_hour IS NULL
+    WHERE weather_at IS NULL OR weather_hour IS NULL OR temperature_2m IS NULL
        OR rain < 0 OR snowfall < 0 OR snow_depth < 0 OR wind_speed_10m < 0
        OR precipitation_probability NOT BETWEEN 0 AND 100;
 
-    WITH d AS (SELECT ROW_NUMBER() OVER (PARTITION BY weather_at ORDER BY weather_id) rn FROM odsWEATHER)
+    WITH d AS (
+        SELECT ROW_NUMBER() OVER (PARTITION BY weather_at, weather_hour ORDER BY weather_id) rn
+        FROM odsWEATHER
+    )
     DELETE FROM d WHERE rn > 1;
 
-    -- odsTECHNICAL_INCIDENT
+    ---------- odsTECHNICAL_INCIDENT ----------
     UPDATE odsTECHNICAL_INCIDENT
     SET log_level = UPPER(LTRIM(RTRIM(log_level))),
-        msg       = LTRIM(RTRIM(msg));
+        msg       = LTRIM(RTRIM(REPLACE(REPLACE(msg, CHAR(13), ''), CHAR(10), '')));
 
     DELETE FROM odsTECHNICAL_INCIDENT
-    WHERE log_time IS NULL OR log_hour IS NULL OR msg IS NULL OR msg = '' OR log_level IS NULL OR station IS NULL;
+    WHERE log_time IS NULL OR log_hour IS NULL OR msg IS NULL OR msg = ''
+       OR log_level IS NULL OR station IS NULL;
 
-    WITH d AS (SELECT ROW_NUMBER() OVER (PARTITION BY log_time, log_level, station, msg ORDER BY incident_id) rn FROM odsTECHNICAL_INCIDENT)
+    WITH d AS (
+        SELECT ROW_NUMBER() OVER (PARTITION BY log_time, log_hour, log_level, station, msg ORDER BY incident_id) rn
+        FROM odsTECHNICAL_INCIDENT
+    )
     DELETE FROM d WHERE rn > 1;
 
-    -- odsMAINTENANCE
+    ---------- odsMAINTENANCE ----------
     UPDATE odsMAINTENANCE
     SET panne  = LOWER(LTRIM(RTRIM(panne))),
         equipe = LTRIM(RTRIM(equipe));
 
     DELETE FROM odsMAINTENANCE
-    WHERE date_maintenance IS NULL OR panne IS NULL OR panne = '' OR station_ou_velo IS NULL
-       OR duree_h IS NULL OR duree_h <= 0;
+    WHERE date_maintenance IS NULL OR panne IS NULL OR panne = ''
+       OR station_ou_velo IS NULL OR duree_h IS NULL OR duree_h <= 0;
 
-    -- odsSTATION_RENAME
+    ---------- odsSTATION_RENAME ----------
     UPDATE odsSTATION_RENAME
     SET ancien_nom  = LTRIM(RTRIM(ancien_nom)),
         nouveau_nom = LTRIM(RTRIM(nouveau_nom));
@@ -76,54 +88,37 @@ BEGIN
     WHERE ancien_nom IS NULL OR nouveau_nom IS NULL OR date_effet IS NULL
        OR ancien_nom = nouveau_nom;
 END;
+GO
 
----------------------------------------------------------------cleaning table odsStation_state-------------------------------------
-DROP PROCEDURE cleaning_odsStation_state
-CREATE PROCEDURE cleaning_odsStation_state
+-------------------- nettoyage odsSTATION_STATE --------------------
+CREATE OR ALTER PROCEDURE cleaning_odsStation_state
 AS
 BEGIN
-UPDATE odsSTATION_STATE
+    UPDATE odsSTATION_STATE
     SET station_id   = NULLIF(LTRIM(RTRIM(station_id)), ''),
         station_name = NULLIF(LTRIM(RTRIM(station_name)), '');
 
+    -- On ne teste que les colonnes vraiment indispensables
     DELETE FROM odsSTATION_STATE
-    WHERE station_id IS NULL OR collected_at_utc IS NULL OR num_bikes_available IS NULL OR num_bikes_disabled IS NULL OR lat IS NULL OR lon IS NULL
-        OR num_docks_available IS NULL OR num_docks_disabled IS NULL OR num_scooters_available IS NULL OR num_scooters_unavailable IS NULL
+    WHERE station_id IS NULL OR collected_at_utc IS NULL
+       OR num_bikes_available IS NULL OR num_docks_available IS NULL
+       OR lat IS NULL OR lon IS NULL
        OR num_bikes_available < 0 OR num_docks_available < 0
        OR num_bikes_disabled  < 0 OR num_docks_disabled  < 0
        OR lat NOT BETWEEN -90 AND 90 OR lon NOT BETWEEN -180 AND 180;
 
-    WITH d AS (SELECT ROW_NUMBER() OVER (PARTITION BY station_id, collected_at_utc ORDER BY station_state_id) rn FROM odsSTATION_STATE)
+    WITH d AS (
+        SELECT ROW_NUMBER() OVER (PARTITION BY station_id, collected_at_utc ORDER BY station_state_id) rn
+        FROM odsSTATION_STATE
+    )
     DELETE FROM d WHERE rn > 1;
-END;
-
-
-----------------------------------------------------------------------------------date et heure separation-----------------------
-CREATE PROCEDURE  date_hour_separation
-AS
-BEGIN
--- odsRIDE
-UPDATE odsRIDE
-SET started_hour = CAST(started_at AS TIME(3)),
-    ended_hour   = CAST(ended_at   AS TIME(3));
-ALTER TABLE odsRIDE ALTER COLUMN started_at DATE;
-ALTER TABLE odsRIDE ALTER COLUMN ended_at   DATE;
-
--- odsWEATHER
-UPDATE odsWEATHER SET weather_hour = CAST(weather_at AS TIME(3));
-ALTER TABLE odsWEATHER ALTER COLUMN weather_at DATE;
-
--- odsTECHNICAL_INCIDENT
-UPDATE odsTECHNICAL_INCIDENT SET log_hour = CAST(log_time AS TIME(3));
-ALTER TABLE odsTECHNICAL_INCIDENT ALTER COLUMN log_time DATE;
 END;
 GO
 
 
 
 ---------------------------------------------------------------------creation et insertion dans les tables-------------------------
-DROP PROCEDURE creation_insertion2
-CREATE PROCEDURE creation_insertion2
+CREATE OR ALTER PROCEDURE creation_insertion2
 AS
 BEGIN
 
@@ -212,13 +207,12 @@ BEGIN
     DROP TABLE IF EXISTS odsMAINTENANCE;
 
     CREATE TABLE odsMAINTENANCE (
-        ordre_travail     NVARCHAR(50) NOT NULL,
+        ordre_travail     NVARCHAR(50) PRIMARY KEY NOT NULL,
         station_ou_velo   INT,
         date_maintenance  DATETIME2(3),
         panne             NVARCHAR(100),
         equipe            NVARCHAR(100),
-        duree_h           DECIMAL(6,2),
-        CONSTRAINT PK_MAINTENANCE PRIMARY KEY (ordre_travail)
+        duree_h           DECIMAL(6,2)
     );
 
 
@@ -309,7 +303,7 @@ BEGIN
 
         panne,
         equipe,
-        TRY_CONVERT(DECIMAL(6,2), REPLACE(duree_h, '"', ''))
+        TRY_CONVERT(DECIMAL (6,2), REPLACE(REPLACE(REPLACE(duree_h, '"', ''), CHAR(13), ''), CHAR(10), ''))
 
     FROM stg.dbo.sMAINTENANCE;
 
@@ -318,8 +312,7 @@ GO
 
 
 -----------------------------------------------------------------------------filling table odsStation_state--------------------------
-DROP PROCEDURE update_odsStation_state
-CREATE PROCEDURE update_odsStation_state
+CREATE OR ALTER PROCEDURE update_odsStation_state
     AS BEGIN
         TRUNCATE TABLE odsSTATION_STATE
         INSERT INTO odsSTATION_STATE
@@ -351,7 +344,7 @@ FROM staging.INFORMATION_SCHEMA.COLUMNS
 WHERE TABLE_NAME = 'sSTATION_STATE';
 
 --------------------------------------------------------------test--------------------------------------------------------------
-CREATE PROCEDURE TEST2
+CREATE OR ALTER PROCEDURE TEST2
 AS BEGIN
     --TEST raw per TABLE
     SELECT COUNT (*) as ride FROM odsRIDE
@@ -361,12 +354,12 @@ AS BEGIN
     SELECT COUNT (*) as station_state FROM odsSTATION_STATE
     SELECT COUNT (*) as maintenance FROM odsMAINTENANCE
 
-    SELECT TOP 5 * FROM odsRIDE
-    SELECT TOP 5 * FROM odsWEATHER
-    SELECT TOP 5 * FROM odsSTATION_RENAME
-    SELECT TOP 5 * FROM odsTECHNICAL_INCIDENT
-    SELECT TOP 5 * FROM odsSTATION_STATE
-    SELECT TOP 5 * FROM odsMAINTENANCE
+    SELECT TOP 20 * FROM odsRIDE
+    SELECT * FROM odsWEATHER
+    SELECT TOP 20 * FROM odsSTATION_RENAME
+    SELECT TOP 20 * FROM odsTECHNICAL_INCIDENT
+    SELECT TOP 20 * FROM odsSTATION_STATE
+    SELECT TOP 20 * FROM odsMAINTENANCE
 END
 GO
 

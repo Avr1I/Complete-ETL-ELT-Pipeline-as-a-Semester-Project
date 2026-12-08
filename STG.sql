@@ -15,12 +15,10 @@ EXEC update_stgStation_state
 EXEC TEST1
 GO
 
-DROP PROCEDURE  creation_insertion1
-DROP PROCEDURE  update_stgStation_state
 
 
 
-CREATE PROCEDURE creation_insertion1
+CREATE OR ALTER PROCEDURE creation_insertion1
 AS
 BEGIN
 DROP TABLE IF EXISTS sRIDE;
@@ -208,7 +206,7 @@ WITH (
 END;
 GO
 
-CREATE PROCEDURE update_stgStation_state
+CREATE OR ALTER PROCEDURE update_stgStation_state
 AS
 BEGIN
 
@@ -264,7 +262,7 @@ END;
 GO
 
 
-CREATE PROCEDURE TEST1
+CREATE OR ALTER PROCEDURE TEST1
 AS
 BEGIN
 --TEST raw per TABLE
