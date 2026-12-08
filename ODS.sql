@@ -87,11 +87,11 @@ UPDATE odsSTATION_STATE
         station_name = NULLIF(LTRIM(RTRIM(station_name)), '');
 
     DELETE FROM odsSTATION_STATE
-    WHERE station_id IS NULL OR collected_at_utc IS NULL OR num_bikes_available IS NULL OR num_bikes_disabled IS NULL OR lat IS NULL OR lon IS NULL
+    WHERE station_id IS NULL OR collected_at_utc IS NULL OR num_bikes_available IS NULL OR num_bikes_disabled IS NULL OR lat_station IS NULL OR lon_station IS NULL
         OR num_docks_available IS NULL OR num_docks_disabled IS NULL OR num_scooters_available IS NULL OR num_scooters_unavailable IS NULL
        OR num_bikes_available < 0 OR num_docks_available < 0
        OR num_bikes_disabled  < 0 OR num_docks_disabled  < 0
-       OR lat NOT BETWEEN -90 AND 90 OR lon NOT BETWEEN -180 AND 180;
+       OR lat_station NOT BETWEEN -90 AND 90 OR lon_station NOT BETWEEN -180 AND 180;
 
     WITH d AS (SELECT ROW_NUMBER() OVER (PARTITION BY station_id, collected_at_utc ORDER BY station_state_id) rn FROM odsSTATION_STATE)
     DELETE FROM d WHERE rn > 1;
@@ -110,8 +110,8 @@ ALTER TABLE odsRIDE ALTER COLUMN started_at DATE;
 ALTER TABLE odsRIDE ALTER COLUMN ended_at   DATE;
 
 -- odsWEATHER
-UPDATE odsWEATHER SET weather_hour = CAST(weather_date AS TIME(3));
-ALTER TABLE odsWEATHER ALTER COLUMN weather_date DATE;
+UPDATE odsWEATHER SET weather_hour = CAST(weather_at AS TIME(3));
+ALTER TABLE odsWEATHER ALTER COLUMN weather_at DATE;
 
 -- odsTECHNICAL_INCIDENT
 UPDATE odsTECHNICAL_INCIDENT SET log_hour = CAST(log_time AS TIME(3));
@@ -345,7 +345,7 @@ CREATE PROCEDURE update_odsStation_state
         FROM staging.dbo.sSTATION_STATE;
     END
 GO
-
+ 
 
 --------------------------------------------------------------test--------------------------------------------------------------
 CREATE PROCEDURE TEST2

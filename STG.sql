@@ -205,41 +205,55 @@ GO
 CREATE PROCEDURE update_stgStation_state
 AS
 BEGIN
-TRUNCATE TABLE sSTATION_STATE
-DECLARE @json NVARCHAR(MAX);
-SELECT @json = BulkColumn
-FROM OPENROWSET(BULK 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\citibike_snapshots.json', SINGLE_CLOB) AS f;
-INSERT INTO sSTATION_STATE
-SELECT
-    JSON_VALUE(@json, '$.collected_at_utc'),
-    s.station_name, s.station_id,
-    s.num_bikes_available, s.num_bikes_disabled,
-    s.num_docks_available, s.num_docks_disabled,
-    s.is_installed, s.is_renting, s.is_returning,
-    s.last_reported, s.legacy_id,
-    s.num_ebikes_available, s.num_scooters_available,
-    s.num_scooters_unavailable, s.eightd_has_available_keys,
-    s.lat, s.lon
-FROM OPENJSON(@json, '$.station_status.data.stations')
-WITH (
-    station_name              NVARCHAR(255) '$.station_name',
-    station_id                NVARCHAR(50)  '$.station_id',
-    num_bikes_available       NVARCHAR(50)  '$.num_bikes_available',
-    num_bikes_disabled        NVARCHAR(50)  '$.num_bikes_disabled',
-    num_docks_available       NVARCHAR(50)  '$.num_docks_available',
-    num_docks_disabled        NVARCHAR(50)  '$.num_docks_disabled',
-    is_installed              NVARCHAR(50)  '$.is_installed',
-    is_renting                NVARCHAR(50)  '$.is_renting',
-    is_returning              NVARCHAR(50)  '$.is_returning',
-    last_reported             NVARCHAR(50)  '$.last_reported',
-    legacy_id                 NVARCHAR(50)  '$.legacy_id',
-    num_ebikes_available      NVARCHAR(50)  '$.num_ebikes_available',
-    num_scooters_available    NVARCHAR(50)  '$.num_scooters_available',
-    num_scooters_unavailable  NVARCHAR(50)  '$.num_scooters_unavailable',
-    eightd_has_available_keys NVARCHAR(50)  '$.eightd_has_available_keys',
-    lat                       NVARCHAR(50)  '$.lat',
-    lon                       NVARCHAR(50)  '$.lon'
-) AS s;
+
+    TRUNCATE TABLE sSTATION_STATE;
+
+    DECLARE @json NVARCHAR(MAX);
+
+    SELECT @json = BulkColumn
+    FROM OPENROWSET(
+        BULK 'C:\Users\fingx\Documents\University\DB engineering\Complete-ETL-ELT-Pipeline-as-a-Semester-Project\Raw 12-2-2026\citibike_snapshots.json',
+        SINGLE_CLOB
+    ) AS f;
+
+    IF LEFT(LTRIM(@json), 1) = '{'
+        SET @json = '[' + @json + ']';
+    INSERT INTO sSTATION_STATE
+    SELECT
+        snap.collected_at_utc,
+        s.station_name, s.station_id,
+        s.num_bikes_available, s.num_bikes_disabled,
+        s.num_docks_available, s.num_docks_disabled,
+        s.is_installed, s.is_renting, s.is_returning,
+        s.last_reported, s.legacy_id,
+        s.num_ebikes_available, s.num_scooters_available,
+        s.num_scooters_unavailable, s.eightd_has_available_keys,
+        s.lat, s.lon
+    FROM OPENJSON(@json)
+    WITH (
+        collected_at_utc NVARCHAR(50)  '$.collected_at_utc',
+        stations         NVARCHAR(MAX) '$.station_status.data.stations' AS JSON
+    ) AS snap
+    CROSS APPLY OPENJSON(snap.stations)
+    WITH (
+        station_name              NVARCHAR(255) '$.station_name',
+        station_id                NVARCHAR(50)  '$.station_id',
+        num_bikes_available       NVARCHAR(50)  '$.num_bikes_available',
+        num_bikes_disabled        NVARCHAR(50)  '$.num_bikes_disabled',
+        num_docks_available       NVARCHAR(50)  '$.num_docks_available',
+        num_docks_disabled        NVARCHAR(50)  '$.num_docks_disabled',
+        is_installed              NVARCHAR(50)  '$.is_installed',
+        is_renting                NVARCHAR(50)  '$.is_renting',
+        is_returning              NVARCHAR(50)  '$.is_returning',
+        last_reported             NVARCHAR(50)  '$.last_reported',
+        legacy_id                 NVARCHAR(50)  '$.legacy_id',
+        num_ebikes_available      NVARCHAR(50)  '$.num_ebikes_available',
+        num_scooters_available    NVARCHAR(50)  '$.num_scooters_available',
+        num_scooters_unavailable  NVARCHAR(50)  '$.num_scooters_unavailable',
+        eightd_has_available_keys NVARCHAR(50)  '$.eightd_has_available_keys',
+        lat                       NVARCHAR(50)  '$.lat',
+        lon                       NVARCHAR(50)  '$.lon'
+    ) AS s;
 END;
 GO
 
