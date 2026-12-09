@@ -7,8 +7,6 @@ GO
 USE master;
 GO
 
-DROP DATABASE staging;
-GO
 
 EXEC creation_insertion1;
 EXEC update_stgStation_state

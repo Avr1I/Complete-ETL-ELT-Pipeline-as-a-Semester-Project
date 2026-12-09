@@ -19,7 +19,26 @@ EXEC cleaning_odsStation_state
 EXEC TEST2
 GO
 
+-------------------------------------------date et heure separation---------------------
+CREATE OR ALTER PROCEDURE date_hour_separation
+AS
+BEGIN
 
+    UPDATE odsRIDE
+    SET started_hour = CAST(started_at AS TIME(3)),
+        ended_hour   = CAST(ended_at   AS TIME(3)),
+        started_at   = CAST(started_at AS DATE),
+        ended_at     = CAST(ended_at   AS DATE);
+
+    UPDATE odsWEATHER
+    SET weather_hour = CAST(weather_at AS TIME(3)),
+        weather_at   = CAST(weather_at AS DATE);
+
+    UPDATE odsTECHNICAL_INCIDENT
+    SET log_hour = CAST(log_time AS TIME(3)),
+        log_time = CAST(log_time AS DATE);
+END;
+GO
 -------------------------------------------------------------------------cleaning tables-----------------------------
 CREATE OR ALTER PROCEDURE clean_ods_table
 AS
