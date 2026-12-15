@@ -10,11 +10,6 @@
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    {# kpis   = dict de valeurs seules (nombres)      #}
-    {# tables = dict de DataFrames deja passes en HTML #}
-    {% set k = kpis or {} %}
-    {% set t = tables or {} %}
-
     <header class="nav">
         <h2 class="nav__brand">Data App</h2>
         <ul class="nav__links">
@@ -27,11 +22,11 @@
         <!-- ========== FILTRES ========== -->
         <aside class="filters">
             <h2 class="filters__title">Filters</h2>
-            <form action="/analysis" method="get">
+            <form action="http://127.0.0.1:5000/Analysis" method="get">
 
                 <div class="field">
                     <label for="period">Period</label>
-                    <select name="period" id="period" onchange="this.form.submit()">
+                    <select name="period" id="period">
                         <option value="">All year</option>
                         <option value="January">January</option>
                         <option value="February">February</option>
@@ -64,6 +59,10 @@
                         <label class="check"><input type="checkbox" name="weather" value="high"> High precipitation probability (&gt;75)</label>
                         <label class="check"><input type="checkbox" name="weather" value="mid"> Mid precipitation probability (=50)</label>
                         <label class="check"><input type="checkbox" name="weather" value="low"> Low precipitation probability (&lt;20)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="low"> Temperature (&lt;20)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="low"> Temperature (&gt;20)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="low"> Wind speed (&lt;20)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="low"> Wind speed (&gt;20)</label>
                     </fieldset>
                 </div>
 
@@ -94,7 +93,7 @@
 
                 <div class="filters__actions">
                     <button type="submit" class="btn btn--primary">Apply</button>
-                    <a href="/analysis" class="btn">Reset</a>
+                    <a href="/Analysis" class="btn">Reset</a>
                 </div>
             </form>
         </aside>
@@ -111,29 +110,29 @@
 
                     <div class="kpi">
                         <p class="kpi__label">Average rides per hour</p>
-                        <p class="kpi__value">{{ k.get('avg_rides_per_hour', '—') }}</p>
+                        <p class="kpi__value"></p>
                     </div>
 
                     <div class="kpi">
                         <p class="kpi__label">Empty stations (docks available = 0)</p>
-                        <p class="kpi__value">{{ k.get('empty_stations', '—') }}</p>
+                        <p class="kpi__value"></p>
                         <div class="kpi__sub">
                             <p class="kpi__label">Average time being empty</p>
-                            <p class="kpi__value">{{ k.get('avg_empty_time', '—') }}</p>
+                            <p class="kpi__value"></p>
                         </div>
                     </div>
 
                     <div class="kpi">
                         <p class="kpi__label">Number of incidents</p>
-                        <p class="kpi__value">{{ k.get('incidents', '—') }}</p>
+                        <p class="kpi__value"></p>
                     </div>
 
                     <div class="kpi">
                         <p class="kpi__label">Total distance ridden</p>
-                        <p class="kpi__value">{{ k.get('total_distance', '—') }}</p>
+                        <p class="kpi__value"></p>
                         <div class="kpi__sub">
                             <p class="kpi__label">CO2 avoided</p>
-                            <p class="kpi__value">{{ k.get('co2_avoided', '—') }}</p>
+                            <p class="kpi__value"></p>
                         </div>
                     </div>
 
@@ -155,21 +154,21 @@
                     <article class="panel panel--wide">
                         <h3>Number of rides by hour with weather</h3>
                         <div class="panel__body" id="panel-rides-weather">
-                            {{ t.get('rides_by_hour_weather', '<p class="empty">No data yet</p>') | safe }}
+                            {{df_html2 | safe}}
                         </div>
                     </article>
 
                     <article class="panel">
                         <h3>Number of rides by user</h3>
                         <div class="panel__body" id="panel-rides-user">
-                            {{ t.get('rides_by_user', '<p class="empty">No data yet</p>') | safe }}
+                            {{df_html3 | safe}}
                         </div>
                     </article>
 
                     <article class="panel">
-                        <h3>Ride duration by user</h3>
+                        <h3>Ride duration (hour) by user</h3>
                         <div class="panel__body" id="panel-duration-user">
-                            {{ t.get('duration_by_user', '<p class="empty">No data yet</p>') | safe }}
+                            {{df_html4 | safe}}
                         </div>
                     </article>
 
