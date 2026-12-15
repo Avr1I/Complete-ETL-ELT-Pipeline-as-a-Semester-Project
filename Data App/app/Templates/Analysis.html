@@ -10,12 +10,15 @@
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+    {# kpis   = dict de valeurs seules (nombres)      #}
+    {# tables = dict de DataFrames deja passes en HTML #}
+    {% set k = kpis or {} %}
+    {% set t = tables or {} %}
 
     <header class="nav">
         <h2 class="nav__brand">Data App</h2>
         <ul class="nav__links">
             <li><a href="/">Go For Overview</a></li>
-            <li><a class="nav__cta" href="/analysis">Analysis</a></li>
         </ul>
     </header>
 
@@ -57,24 +60,35 @@
 
                 <div class="field">
                     <fieldset>
-                        <legend><b>Weather</b></legend>
-                        <label class="check"><input type="checkbox" name="category" value="A"> High precipitation probability (>75) </label>
-                        <label class="check"><input type="checkbox" name="category" value="B"> Mid precipitation probability (=50) </label>
-                        <label class="check"><input type="checkbox" name="category" value="B"> Low precipitation probability (<20) </label>
+                        <legend>Weather</legend>
+                        <label class="check"><input type="checkbox" name="weather" value="high"> High precipitation probability (&gt;75)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="mid"> Mid precipitation probability (=50)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="low"> Low precipitation probability (&lt;20)</label>
                     </fieldset>
+                </div>
+
+                <div class="field">
                     <fieldset>
-                        <legend><b>User</b></legend>
-                        <label class="check"><input type="checkbox" name="category" value="A"> Member </label>
-                        <label class="check"><input type="checkbox" name="category" value="B"> Casual </label>
-                        <label class="check"><input type="checkbox" name="category" value="B"> Classic bike </label>
-                        <label class="check"><input type="checkbox" name="category" value="B"> Electric bike </label>
+                        <legend>User</legend>
+                        <label class="check"><input type="checkbox" name="user_type" value="member"> Member</label>
+                        <label class="check"><input type="checkbox" name="user_type" value="casual"> Casual</label>
                     </fieldset>
+                </div>
+
+                <div class="field">
                     <fieldset>
-                        <legend><b>incidents</b></legend>
-                        <label class="check"><input type="checkbox" name="category" value="A"> categorie </label>
-                        <label class="check"><input type="checkbox" name="category" value="B">  </label>
-                        <label class="check"><input type="checkbox" name="category" value="B">  </label>
-                        <label class="check"><input type="checkbox" name="category" value="B">  </label>
+                        <legend>Bike</legend>
+                        <label class="check"><input type="checkbox" name="bike_type" value="classic"> Classic bike</label>
+                        <label class="check"><input type="checkbox" name="bike_type" value="electric"> Electric bike</label>
+                    </fieldset>
+                </div>
+
+                <div class="field">
+                    <fieldset>
+                        <legend>Incidents</legend>
+                        <label class="check"><input type="checkbox" name="incident" value="1"> Incident type 1</label>
+                        <label class="check"><input type="checkbox" name="incident" value="2"> Incident type 2</label>
+                        <label class="check"><input type="checkbox" name="incident" value="3"> Incident type 3</label>
                     </fieldset>
                 </div>
 
@@ -90,57 +104,76 @@
             <h1 class="page-title">Analysis</h1>
             <p class="page-sub">KPIs and charts update with your filters.</p>
 
-            <!-- KPI -->
-            <section class="kpis" aria-label="Key figures">
-                <div class="kpi">
-                    <p class="kpi__label">Number of ride by hour</p>
-                    <p class="kpi__value" id="kpi-total">—</p>
-                </div>
-                <div class="kpi">
-                    <p class="kpi__label">Number of ride by hour with weather</p>
-                    <p class="kpi__value" id="kpi-average">—</p>
-                </div>
-                <div class="kpi">
-                    <p class="kpi__label">Number of empty station (docks available = 0)</p>
-                    <p class="kpi__value" id="kpi-change">—</p>
-                    <p class="kpi__label">average time being empty</p>
-                    <p class="kpi__value" id="kpi-change">—</p>
-                </div>
-                <div class="kpi">
-                    <p class="kpi__label">Number of Ride by User</p>
-                    <p class="kpi__value" id="kpi-top">—</p>
-                </div>
-                <div class="kpi">
-                    <p class="kpi__label">Ride duration by User</p>
-                    <p class="kpi__value" id="kpi-top">—</p>
-                </div>
-                  <div class="kpi">
-                    <p class="kpi__label">Number of incidents</p>
-                    <p class="kpi__value" id="kpi-top">—</p>
-                </div>
-                </div>
-                  <div class="kpi">
-                    <p class="kpi__label">Total distance rided</p>
-                    <p class="kpi__value" id="kpi-top">—</p>
-                    <p class="kpi__label">Co2 avoided</p>
-                    <p class="kpi__value" id="kpi-top">—</p>
+            <!-- ===== Bloc 1 : KPI (valeurs seules) ===== -->
+            <section class="block" aria-labelledby="kpi-title">
+                <h2 class="block__title" id="kpi-title">Key figures</h2>
+                <div class="kpis">
+
+                    <div class="kpi">
+                        <p class="kpi__label">Average rides per hour</p>
+                        <p class="kpi__value">{{ k.get('avg_rides_per_hour', '—') }}</p>
+                    </div>
+
+                    <div class="kpi">
+                        <p class="kpi__label">Empty stations (docks available = 0)</p>
+                        <p class="kpi__value">{{ k.get('empty_stations', '—') }}</p>
+                        <div class="kpi__sub">
+                            <p class="kpi__label">Average time being empty</p>
+                            <p class="kpi__value">{{ k.get('avg_empty_time', '—') }}</p>
+                        </div>
+                    </div>
+
+                    <div class="kpi">
+                        <p class="kpi__label">Number of incidents</p>
+                        <p class="kpi__value">{{ k.get('incidents', '—') }}</p>
+                    </div>
+
+                    <div class="kpi">
+                        <p class="kpi__label">Total distance ridden</p>
+                        <p class="kpi__value">{{ k.get('total_distance', '—') }}</p>
+                        <div class="kpi__sub">
+                            <p class="kpi__label">CO2 avoided</p>
+                            <p class="kpi__value">{{ k.get('co2_avoided', '—') }}</p>
+                        </div>
+                    </div>
+
                 </div>
             </section>
 
-            <!-- Graphiques -->
-            <section class="charts" aria-label="Charts">
-                <article class="chart chart--wide">
-                    <h3>Trend over time</h3>
-                    <div id="chart-trend" class="chart__plot"></div>
-                </article>
-                <article class="chart">
-                    <h3>Comparison by category</h3>
-                    <div id="chart-bar" class="chart__plot"></div>
-                </article>
-                <article class="chart">
-                    <h3>Distribution</h3>
-                    <div id="chart-pie" class="chart__plot"></div>
-                </article>
+            <!-- ===== Bloc 2 : DataFrames (tableaux / graphiques) ===== -->
+            <section class="block" aria-labelledby="rides-title">
+                <h2 class="block__title" id="rides-title">Rides breakdown</h2>
+                <div class="panels">
+
+                    <article class="panel panel--wide">
+                        <h3>Number of rides by hour</h3>
+                        <div class="panel__body" id="panel-rides-hour">
+                            {{df_html | safe}}
+                        </div>
+                    </article>
+
+                    <article class="panel panel--wide">
+                        <h3>Number of rides by hour with weather</h3>
+                        <div class="panel__body" id="panel-rides-weather">
+                            {{ t.get('rides_by_hour_weather', '<p class="empty">No data yet</p>') | safe }}
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <h3>Number of rides by user</h3>
+                        <div class="panel__body" id="panel-rides-user">
+                            {{ t.get('rides_by_user', '<p class="empty">No data yet</p>') | safe }}
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <h3>Ride duration by user</h3>
+                        <div class="panel__body" id="panel-duration-user">
+                            {{ t.get('duration_by_user', '<p class="empty">No data yet</p>') | safe }}
+                        </div>
+                    </article>
+
+                </div>
             </section>
         </main>
     </div>

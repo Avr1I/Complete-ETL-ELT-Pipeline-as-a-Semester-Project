@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine, text
 import urllib.parse
+import pandas as pd
 
 SERVER = r"localhost"     
 DATABASE = "dw"
@@ -11,3 +12,7 @@ params = urllib.parse.quote_plus(
 )
 
 engine = create_engine(f"mssql+pyodbc:///?odbc_connect={params}")
+
+def number_of_ride_by_hour ():
+    query = text("SELECT start_hour, COUNT (*) FROM FactRide GROUP BY start_hour ORDER BY start_hour ")
+    return pd.read_sql(query, engine)

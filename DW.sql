@@ -1,3 +1,5 @@
+USE master
+DROP DATABASE dw
 CREATE DATABASE dw
 GO
 USE dw

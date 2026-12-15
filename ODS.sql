@@ -1,3 +1,5 @@
+USE master
+DROP DATABASE ods
 CREATE DATABASE ods
 GO
 USE ods
@@ -16,6 +18,7 @@ GO
 EXEC clean_ods_table
 GO
 EXEC cleaning_odsStation_state
+GO
 EXEC TEST2
 GO
 
