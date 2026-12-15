@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data App Overview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="nav">
+        <h2 class="nav__brand">Data App</h2>
+        <ul class="nav__links">
+            <li><a href="#Pipeline">Pipeline</a></li>
+            <li><a href="#Features">Data App Features</a></li>
+            <li><a class="nav__cta" href="/Analysis">Go For Analysis</a></li>
+        </ul>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Welcome !</h1>
+            <p class="lead">
+                Explore your data from source to dashboard: a complete ETL/ELT pipeline
+                feeding interactive charts, KPIs and filters.
+            </p>
+            <div class="hero__actions">
+                <a class="btn btn--primary" href="/analysis">Go For Analysis</a>
+                <a class="btn" href="#Pipeline">See the pipeline</a>
+            </div>
+        </section>
+
+        <section id="Pipeline">
+            <h2>Pipeline Overview</h2>
+            <p class="lead">How raw data becomes a dashboard.</p>
+            <ol class="pipeline">
+                <li class="pipeline__stage">
+                    <h3>Source</h3>
+                    <p>Raw files and external data</p>
+                </li>
+                <li class="pipeline__stage">
+                    <h3>Extract</h3>
+                    <p>Data is read and collected</p>
+                </li>
+                <li class="pipeline__stage">
+                    <h3>Transform</h3>
+                    <p>Cleaning, typing, aggregation</p>
+                </li>
+                <li class="pipeline__stage pipeline__stage--key">
+                    <h3>Load</h3>
+                    <p>Stored in the database</p>
+                </li>
+                <li class="pipeline__stage">
+                    <h3>Dashboard</h3>
+                    <p>Filtered and visualised</p>
+                </li>
+            </ol>
+        </section>
+
+        <section id="Features">
+            <h2>The data app Features</h2>
+            <div class="features">
+                <article class="feature">
+                    <h3>Interactive charts</h3>
+                    <p>Zoom, hover and compare with Plotly graphs.</p>
+                </article>
+                <article class="feature">
+                    <h3>Live KPIs</h3>
+                    <p>Key figures that update with your selection.</p>
+                </article>
+                <article class="feature">
+                    <h3>Many filters</h3>
+                    <p>Narrow the data by period, category and more.</p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">Data App</footer>
+</body>
+</html>
