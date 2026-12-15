@@ -3,9 +3,116 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    
+
+    <header class="nav">
+        <h2 class="nav__brand">Data App</h2>
+        <ul class="nav__links">
+            <li><a href="/">Go For Overview</a></li>
+            <li><a class="nav__cta" href="/analysis">Analysis</a></li>
+        </ul>
+    </header>
+
+    <div class="layout">
+
+        <!-- ========== FILTRES ========== -->
+        <aside class="filters">
+            <h2 class="filters__title">Filters</h2>
+            <form action="/analysis" method="get">
+
+                <div class="field">
+                    <label for="period">Period</label>
+                    <select name="period" id="period" onchange="this.form.submit()">
+                        <option value="">All year</option>
+                        <option value="January">January</option>
+                        <option value="February">February</option>
+                        <option value="March">March</option>
+                        <option value="April">April</option>
+                        <option value="May">May</option>
+                        <option value="June">June</option>
+                        <option value="July">July</option>
+                        <option value="August">August</option>
+                        <option value="September">September</option>
+                        <option value="October">October</option>
+                        <option value="November">November</option>
+                        <option value="December">December</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="start_date">From</label>
+                    <input type="date" name="start_date" id="start_date">
+                </div>
+
+                <div class="field">
+                    <label for="end_date">To</label>
+                    <input type="date" name="end_date" id="end_date">
+                </div>
+
+                <div class="field">
+                    <fieldset>
+                        <legend>Category</legend>
+                        <label class="check"><input type="checkbox" name="category" value="A"> Category A</label>
+                        <label class="check"><input type="checkbox" name="category" value="B"> Category B</label>
+                        <label class="check"><input type="checkbox" name="category" value="C"> Category C</label>
+                    </fieldset>
+                </div>
+
+                <div class="filters__actions">
+                    <button type="submit" class="btn btn--primary">Apply</button>
+                    <a href="/analysis" class="btn">Reset</a>
+                </div>
+            </form>
+        </aside>
+
+        <!-- ========== CONTENU ========== -->
+        <main>
+            <h1 class="page-title">Analysis</h1>
+            <p class="page-sub">KPIs and charts update with your filters.</p>
+
+            <!-- KPI -->
+            <section class="kpis" aria-label="Key figures">
+                <div class="kpi">
+                    <p class="kpi__label">Total</p>
+                    <p class="kpi__value" id="kpi-total">—</p>
+                </div>
+                <div class="kpi">
+                    <p class="kpi__label">Average</p>
+                    <p class="kpi__value" id="kpi-average">—</p>
+                </div>
+                <div class="kpi">
+                    <p class="kpi__label">Change vs previous period</p>
+                    <p class="kpi__value" id="kpi-change">—</p>
+                </div>
+                <div class="kpi">
+                    <p class="kpi__label">Top category</p>
+                    <p class="kpi__value" id="kpi-top">—</p>
+                </div>
+            </section>
+
+            <!-- Graphiques -->
+            <section class="charts" aria-label="Charts">
+                <article class="chart chart--wide">
+                    <h3>Trend over time</h3>
+                    <div id="chart-trend" class="chart__plot"></div>
+                </article>
+                <article class="chart">
+                    <h3>Comparison by category</h3>
+                    <div id="chart-bar" class="chart__plot"></div>
+                </article>
+                <article class="chart">
+                    <h3>Distribution</h3>
+                    <div id="chart-pie" class="chart__plot"></div>
+                </article>
+            </section>
+        </main>
+    </div>
+
 </body>
 </html>
