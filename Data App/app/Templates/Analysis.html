@@ -57,10 +57,24 @@
 
                 <div class="field">
                     <fieldset>
-                        <legend>Category</legend>
-                        <label class="check"><input type="checkbox" name="category" value="A"> Category A</label>
-                        <label class="check"><input type="checkbox" name="category" value="B"> Category B</label>
-                        <label class="check"><input type="checkbox" name="category" value="C"> Category C</label>
+                        <legend><b>Weather</b></legend>
+                        <label class="check"><input type="checkbox" name="category" value="A"> High precipitation probability (>75) </label>
+                        <label class="check"><input type="checkbox" name="category" value="B"> Mid precipitation probability (=50) </label>
+                        <label class="check"><input type="checkbox" name="category" value="B"> Low precipitation probability (<20) </label>
+                    </fieldset>
+                    <fieldset>
+                        <legend><b>User</b></legend>
+                        <label class="check"><input type="checkbox" name="category" value="A"> Member </label>
+                        <label class="check"><input type="checkbox" name="category" value="B"> Casual </label>
+                        <label class="check"><input type="checkbox" name="category" value="B"> Classic bike </label>
+                        <label class="check"><input type="checkbox" name="category" value="B"> Electric bike </label>
+                    </fieldset>
+                    <fieldset>
+                        <legend><b>incidents</b></legend>
+                        <label class="check"><input type="checkbox" name="category" value="A"> categorie </label>
+                        <label class="check"><input type="checkbox" name="category" value="B">  </label>
+                        <label class="check"><input type="checkbox" name="category" value="B">  </label>
+                        <label class="check"><input type="checkbox" name="category" value="B">  </label>
                     </fieldset>
                 </div>
 
@@ -79,19 +93,36 @@
             <!-- KPI -->
             <section class="kpis" aria-label="Key figures">
                 <div class="kpi">
-                    <p class="kpi__label">Total</p>
+                    <p class="kpi__label">Number of ride by hour</p>
                     <p class="kpi__value" id="kpi-total">—</p>
                 </div>
                 <div class="kpi">
-                    <p class="kpi__label">Average</p>
+                    <p class="kpi__label">Number of ride by hour with weather</p>
                     <p class="kpi__value" id="kpi-average">—</p>
                 </div>
                 <div class="kpi">
-                    <p class="kpi__label">Change vs previous period</p>
+                    <p class="kpi__label">Number of empty station (docks available = 0)</p>
+                    <p class="kpi__value" id="kpi-change">—</p>
+                    <p class="kpi__label">average time being empty</p>
                     <p class="kpi__value" id="kpi-change">—</p>
                 </div>
                 <div class="kpi">
-                    <p class="kpi__label">Top category</p>
+                    <p class="kpi__label">Number of Ride by User</p>
+                    <p class="kpi__value" id="kpi-top">—</p>
+                </div>
+                <div class="kpi">
+                    <p class="kpi__label">Ride duration by User</p>
+                    <p class="kpi__value" id="kpi-top">—</p>
+                </div>
+                  <div class="kpi">
+                    <p class="kpi__label">Number of incidents</p>
+                    <p class="kpi__value" id="kpi-top">—</p>
+                </div>
+                </div>
+                  <div class="kpi">
+                    <p class="kpi__label">Total distance rided</p>
+                    <p class="kpi__value" id="kpi-top">—</p>
+                    <p class="kpi__label">Co2 avoided</p>
                     <p class="kpi__value" id="kpi-top">—</p>
                 </div>
             </section>
