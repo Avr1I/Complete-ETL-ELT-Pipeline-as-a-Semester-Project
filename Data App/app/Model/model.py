@@ -43,7 +43,7 @@ def list_filter(column, values, name, params):
     for i, v in enumerate(values):
         params[name + str(i)] = v
         names.append(":" + name + str(i))
-    return " AND " + column + " IN (" + ",".join(names) + ")"
+    return " AND REPLACE(" + column + ", '\"', '') IN (" + ",".join(names) + ")"
 
 def weather_filter(weather):
     conds = [WEATHER[w] for w in weather if w in WEATHER]
@@ -152,3 +152,5 @@ def average_maintenance_duration(from_date, to_date):
     sql = "SELECT ROUND(AVG(duree_h), 2) FROM FactMaintenance WHERE 1=1"
     sql += date_filter("date_key", from_date, to_date, params)
     return get_value(sql, params)
+query = text("SELECT rideable_type, COUNT(*) AS nb FROM FactRide GROUP BY rideable_type")
+print(pd.read_sql(query, engine))
