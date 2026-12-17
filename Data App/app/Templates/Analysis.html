@@ -109,7 +109,10 @@
                             <p class="kpi__value">{{CO2_avoided}}</p>
                         </div>
                     </div>
-
+                    <div class="kpi">
+                        <p class="kpi__label">Average Breakdown duration (hour)</p>
+                        <p class="kpi__value">{{avg_breakdown}}</p>
+                    </div>
                 </div>
             </section>
 
@@ -143,6 +146,12 @@
                         <h3>Ride duration (hour) by user</h3>
                         <div class="panel__body" id="panel-duration-user">
                             {{df_html4 | safe}}
+                        </div>
+                    </article>
+                    <article class="panel panel--wide">
+                        <h3>Most frequent breakdowns and their duration</h3>
+                        <div class="panel__body" id="panel-maintenance">
+                            {{df_html5 | safe}}
                         </div>
                     </article>
 

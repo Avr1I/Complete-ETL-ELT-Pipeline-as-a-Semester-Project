@@ -139,3 +139,16 @@ def nb_incidents(from_date, to_date, incident):
     sql += date_filter("date_key", from_date, to_date, params)
     sql += list_filter("msg", incident, "i", params)
     return get_value(sql, params)
+
+def maintenance_by_breakdown(from_date, to_date):
+    params = {}
+    sql = "SELECT panne AS [Breakdown], COUNT (*) AS [Number], ROUND(AVG(duree_h), 2) AS [Average duration (h)], ROUND(SUM(duree_h), 2) AS [Total duration (h)] FROM FactMaintenance WHERE 1=1"
+    sql += date_filter("date_key", from_date, to_date, params)
+    sql += " GROUP BY panne ORDER BY COUNT (*) DESC"
+    return get_table(sql, params)
+
+def average_maintenance_duration(from_date, to_date):
+    params = {}
+    sql = "SELECT ROUND(AVG(duree_h), 2) FROM FactMaintenance WHERE 1=1"
+    sql += date_filter("date_key", from_date, to_date, params)
+    return get_value(sql, params)

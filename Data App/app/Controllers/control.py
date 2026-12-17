@@ -1,7 +1,7 @@
 
 from flask import Blueprint, render_template,request
 bp = Blueprint ("main", __name__)
-from app.Model.model import number_of_ride_by_hour, number_of_ride_by_hour_with_weather, number_of_ride_by_user, ride_duration_by_user, average_ride_by_hour, nb_of_empty_station, average_time_being_empty, nb_incidents, total_distance_ridden, co2_avoided
+from app.Model.model import number_of_ride_by_hour, number_of_ride_by_hour_with_weather, number_of_ride_by_user, ride_duration_by_user, average_ride_by_hour, nb_of_empty_station, average_time_being_empty, nb_incidents, total_distance_ridden, co2_avoided, maintenance_by_breakdown, average_maintenance_duration
 
 @bp.route ('/')
 def home ():
@@ -26,12 +26,15 @@ def analysis ():
     nb_in = nb_incidents (from_date,to_date,incident)
     total_d_ridden = total_distance_ridden (from_date,to_date)
     CO2_avoided = co2_avoided (from_date,to_date)
+    df_html5 = maintenance_by_breakdown(from_date, to_date)
+    avg_breakdown = average_maintenance_duration (from_date, to_date)
     """rendering"""
     return render_template ("Analysis.html", 
                             df_html = df_html, 
                             df_html2 = df_html2, 
                             df_html3 = df_html3, 
-                            df_html4 = df_html4, 
+                            df_html4 = df_html4,
+                            df_html5 = df_html5, 
                             avg_ride_by_hour = avg_ride_by_hour, 
                             empty_station = empty_station, 
                             avg_time_being_empty = avg_time_being_empty,
@@ -42,5 +45,6 @@ def analysis ():
                             to_date=to_date,
                             weather=weather,
                             bike_type=bike_type,
-                            incident=incident
+                            incident=incident,
+                            avg_breakdown = avg_breakdown
                             )
