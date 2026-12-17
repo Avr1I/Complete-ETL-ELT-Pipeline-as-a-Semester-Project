@@ -25,69 +25,43 @@
             <form action="http://127.0.0.1:5000/Analysis" method="get">
 
                 <div class="field">
-                    <label for="period">Period</label>
-                    <select name="period" id="period">
-                        <option value="">All year</option>
-                        <option value="January">January</option>
-                        <option value="February">February</option>
-                        <option value="March">March</option>
-                        <option value="April">April</option>
-                        <option value="May">May</option>
-                        <option value="June">June</option>
-                        <option value="July">July</option>
-                        <option value="August">August</option>
-                        <option value="September">September</option>
-                        <option value="October">October</option>
-                        <option value="November">November</option>
-                        <option value="December">December</option>
-                    </select>
-                </div>
-
-                <div class="field">
                     <label for="start_date">From</label>
-                    <input type="date" name="start_date" id="start_date">
+                    <input type="date" name="start_date" id="start_date" value="{{ from_date or '' }}">
                 </div>
 
                 <div class="field">
                     <label for="end_date">To</label>
-                    <input type="date" name="end_date" id="end_date">
+                    <input type="date" name="end_date" id="end_date" value="{{ to_date or '' }}">
                 </div>
 
                 <div class="field">
                     <fieldset>
                         <legend>Weather</legend>
-                        <label class="check"><input type="checkbox" name="weather" value="high"> High precipitation probability (&gt;75)</label>
-                        <label class="check"><input type="checkbox" name="weather" value="mid"> Mid precipitation probability (=50)</label>
-                        <label class="check"><input type="checkbox" name="weather" value="low"> Low precipitation probability (&lt;20)</label>
-                        <label class="check"><input type="checkbox" name="weather" value="low"> Temperature (&lt;20)</label>
-                        <label class="check"><input type="checkbox" name="weather" value="low"> Temperature (&gt;20)</label>
-                        <label class="check"><input type="checkbox" name="weather" value="low"> Wind speed (&lt;20)</label>
-                        <label class="check"><input type="checkbox" name="weather" value="low"> Wind speed (&gt;20)</label>
-                    </fieldset>
-                </div>
-
-                <div class="field">
-                    <fieldset>
-                        <legend>User</legend>
-                        <label class="check"><input type="checkbox" name="user_type" value="member"> Member</label>
-                        <label class="check"><input type="checkbox" name="user_type" value="casual"> Casual</label>
+                        <label class="check"><input type="checkbox" name="weather" value="rain_high" {% if 'rain_high' in weather %}checked{% endif %}> High precipitation probability (&gt;75)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="rain_mid" {% if 'rain_mid' in weather %}checked{% endif %}> Mid precipitation probability (=50)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="rain_low" {% if 'rain_low' in weather %}checked{% endif %}> Low precipitation probability (&lt;20)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="temp_low" {% if 'temp_low' in weather %}checked{% endif %}> Temperature (&lt;20)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="temp_high" {% if 'temp_high' in weather %}checked{% endif %}> Temperature (&gt;20)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="wind_low" {% if 'wind_low' in weather %}checked{% endif %}> Wind speed (&lt;20)</label>
+                        <label class="check"><input type="checkbox" name="weather" value="wind_high" {% if 'wind_high' in weather %}checked{% endif %}> Wind speed (&gt;20)</label>
                     </fieldset>
                 </div>
 
                 <div class="field">
                     <fieldset>
                         <legend>Bike</legend>
-                        <label class="check"><input type="checkbox" name="bike_type" value="classic"> Classic bike</label>
-                        <label class="check"><input type="checkbox" name="bike_type" value="electric"> Electric bike</label>
+                        <label class="check"><input type="checkbox" name="bike_type" value="classic_bike" {% if 'classic_bike' in bike_type %}checked{% endif %}> Classic bike</label>
+                        <label class="check"><input type="checkbox" name="bike_type" value="electric_bike" {% if 'electric_bike' in bike_type %}checked{% endif %}> Electric bike</label>
                     </fieldset>
                 </div>
 
                 <div class="field">
                     <fieldset>
                         <legend>Incidents</legend>
-                        <label class="check"><input type="checkbox" name="incident" value="1"> Incident type 1</label>
-                        <label class="check"><input type="checkbox" name="incident" value="2"> Incident type 2</label>
-                        <label class="check"><input type="checkbox" name="incident" value="3"> Incident type 3</label>
+                        <label class="check"><input type="checkbox" name="incident" value="low bikes" {% if 'low bikes' in incident %}checked{% endif %}> low bikes</label>
+                        <label class="check"><input type="checkbox" name="incident" value="dock offline" {% if 'dock offline' in incident %}checked{% endif %}> dock offline</label>
+                        <label class="check"><input type="checkbox" name="incident" value="vandalism report" {% if 'vandalism report' in incident %}checked{% endif %}> vandalism report</label>
+                        <label class="check"><input type="checkbox" name="incident" value="payement terminal down" {% if 'payement terminal down' in incident %}checked{% endif %}> payement terminal down</label>
                     </fieldset>
                 </div>
 
@@ -114,7 +88,7 @@
                     </div>
 
                     <div class="kpi">
-                        <p class="kpi__label">Empty stations (bikes available = 0)</p>
+                        <p class="kpi__label">Empty stations (bikes available = 0) on 2520 stations</p>
                         <p class="kpi__value">{{empty_station}}</p>
                         <div class="kpi__sub">
                             <p class="kpi__label">Average time being empty (minutes)</p>

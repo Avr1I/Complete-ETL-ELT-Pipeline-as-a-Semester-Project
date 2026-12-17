@@ -13,62 +13,129 @@ params = urllib.parse.quote_plus(
 
 engine = create_engine(f"mssql+pyodbc:///?odbc_connect={params}")
 
-def number_of_ride_by_hour ():
-    query = text("SELECT start_hour, COUNT (*) AS [Number of Ride] FROM FactRide GROUP BY start_hour ORDER BY COUNT (*)")
-    df = pd.read_sql(query, engine)
-    df_html = df.to_html ()
-    return df_html
+def to_key(d):
+    return int(d.replace("-", ""))   # "2024-01-31" -> 20240131
 
-def number_of_ride_by_hour_with_weather ():
-    query = text("SELECT r.start_hour, COUNT (r.ride_id) FROM FactRide r join DimWeather w ON r.weather_key = w.weather_key WHERE precipitation_probability < 20 GROUP BY r.start_hour ORDER BY COUNT (r.ride_id)")
-    df = pd.read_sql(query, engine)
-    df_html2 = df.to_html ()
-    return df_html2
 
-def number_of_ride_by_user ():
-    query = text("SELECT member_casual AS [User], COUNT (*) AS [Number of Ride] FROM FactRide GROUP BY member_casual")
-    df = pd.read_sql(query, engine)
-    df_html3 = df.to_html ()
-    return df_html3
+# ---------- petites fonctions pour construire les filtres ----------
 
-def ride_duration_by_user ():
-    query = text("SELECT member_casual AS [User], SUM (duration_sec / 3600) AS [Ride duration] FROM FactRide GROUP BY member_casual")
-    df = pd.read_sql(query, engine)
-    df_html4 = df.to_html ()
-    return df_html4
+WEATHER = {
+    "rain_high": "w.precipitation_probability > 75",
+    "rain_mid":  "w.precipitation_probability BETWEEN 20 AND 75",
+    "rain_low":  "w.precipitation_probability < 20",
+    "temp_low":  "w.temperature_2m < 20",
+    "temp_high": "w.temperature_2m > 20",
+    "wind_low":  "w.wind_speed_10m < 20",
+    "wind_high": "w.wind_speed_10m > 20",
+}
 
-def average_ride_by_hour ():
-    query = text("SELECT ROUND (CAST(COUNT(*) AS FLOAT) / COUNT(DISTINCT DATEADD(hour, DATEDIFF(hour, 0, start_hour), 0)),2) AS avg_rides_per_hour FROM FactRide")
+def date_filter(column, from_date, to_date, params):
+    if from_date and to_date:
+        params["d1"] = to_key(from_date)
+        params["d2"] = to_key(to_date)
+        return " AND " + column + " BETWEEN :d1 AND :d2"
+    return ""
+
+def list_filter(column, values, name, params):
+    if not values:
+        return ""
+    names = []
+    for i, v in enumerate(values):
+        params[name + str(i)] = v
+        names.append(":" + name + str(i))
+    return " AND " + column + " IN (" + ",".join(names) + ")"
+
+def weather_filter(weather):
+    conds = [WEATHER[w] for w in weather if w in WEATHER]
+    if conds:
+        return " AND (" + " OR ".join(conds) + ")"
+    return ""
+
+def get_table(sql, params):
+    df = pd.read_sql(text(sql), engine, params=params)
+    return df.to_html()
+
+def get_value(sql, params):
     with engine.connect() as conn:
-        avg_ride_by_hour = conn.execute(query).scalar()
-    return avg_ride_by_hour
+        return conn.execute(text(sql), params).scalar()
 
-def nb_of_empty_station ():
-    query = text("SELECT COUNT (*) AS avg_s_empty FROM FactStationState WHERE is_empty = 1")
-    with engine.connect() as conn:
-        empty_station = conn.execute(query).scalar()
-    return empty_station
 
-def average_time_being_empty ():
-    query = text("SELECT AVG(empty_minutes) AS avg_empty_minutes FROM (SELECT station_state_id, SUM(CASE WHEN bikes_available = 0 THEN 15 ELSE 0 END) AS empty_minutes FROM FactStationState GROUP BY station_state_id) t")
-    with engine.connect() as conn:
-        avg_time_being_empty = conn.execute(query).scalar()
-    return avg_time_being_empty
+# ---------- trajets ----------
 
-def nb_incidents ():
-    query = text("SELECT COUNT (*) FROM FactIncident")
-    with engine.connect() as conn:
-        nb_in = conn.execute(query).scalar()
-    return nb_in
+def number_of_ride_by_hour(from_date, to_date, bike_type):
+    params = {}
+    sql = "SELECT start_hour, COUNT (*) AS [Number of Ride] FROM FactRide WHERE 1=1"
+    sql += date_filter("start_date_key", from_date, to_date, params)
+    sql += list_filter("rideable_type", bike_type, "b", params)
+    sql += " GROUP BY start_hour ORDER BY COUNT (*)"
+    return get_table(sql, params)
 
-def total_distance_ridden():
-    query = text("SELECT SUM(distance_km) FROM FactRide")
-    with engine.connect() as conn:
-        total_km = conn.execute(query).scalar()
-    return total_km
+def number_of_ride_by_hour_with_weather(from_date, to_date, weather, bike_type):
+    params = {}
+    sql = "SELECT r.start_hour, COUNT (r.ride_id) AS [Number of Ride] FROM FactRide r JOIN DimWeather w ON r.weather_key = w.weather_key WHERE 1=1"
+    sql += date_filter("r.start_date_key", from_date, to_date, params)
+    sql += list_filter("r.rideable_type", bike_type, "b", params)
+    sql += weather_filter(weather)
+    sql += " GROUP BY r.start_hour ORDER BY COUNT (r.ride_id)"
+    return get_table(sql, params)
 
-def co2_avoided():
-    query = text("SELECT SUM(distance_km) * 0.12 FROM FactRide")
-    with engine.connect() as conn:
-        co2_kg = conn.execute(query).scalar()
-    return co2_kg
+def number_of_ride_by_user(from_date, to_date, bike_type):
+    params = {}
+    sql = "SELECT member_casual AS [User], COUNT (*) AS [Number of Ride] FROM FactRide WHERE 1=1"
+    sql += date_filter("start_date_key", from_date, to_date, params)
+    sql += list_filter("rideable_type", bike_type, "b", params)
+    sql += " GROUP BY member_casual"
+    return get_table(sql, params)
+
+def ride_duration_by_user(from_date, to_date, bike_type):
+    params = {}
+    sql = "SELECT member_casual AS [User], SUM (duration_sec / 3600.0) AS [Ride duration] FROM FactRide WHERE 1=1"
+    sql += date_filter("start_date_key", from_date, to_date, params)
+    sql += list_filter("rideable_type", bike_type, "b", params)
+    sql += " GROUP BY member_casual"
+    return get_table(sql, params)
+
+def average_ride_by_hour(from_date, to_date, bike_type):
+    params = {}
+    sql = "SELECT ROUND (CAST(COUNT(*) AS FLOAT) / NULLIF(COUNT(DISTINCT start_date_key * 100 + start_hour), 0), 2) FROM FactRide WHERE 1=1"
+    sql += date_filter("start_date_key", from_date, to_date, params)
+    sql += list_filter("rideable_type", bike_type, "b", params)
+    return get_value(sql, params)
+
+def total_distance_ridden(from_date, to_date):
+    params = {}
+    sql = "SELECT SUM(distance_km) FROM FactRide WHERE 1=1"
+    sql += date_filter("start_date_key", from_date, to_date, params)
+    return get_value(sql, params)
+
+def co2_avoided(from_date, to_date):
+    params = {}
+    sql = "SELECT SUM(distance_km) * 0.12 FROM FactRide WHERE 1=1"
+    sql += date_filter("start_date_key", from_date, to_date, params)
+    return get_value(sql, params)
+
+
+# ---------- stations ----------
+
+def nb_of_empty_station(from_date, to_date):
+    params = {}
+    sql = "SELECT COUNT (*) FROM FactStationState WHERE is_empty = 1"
+    sql += date_filter("date_key", from_date, to_date, params)
+    return get_value(sql, params)
+
+def average_time_being_empty(from_date, to_date):
+    params = {}
+    sql = "SELECT AVG(empty_minutes) FROM (SELECT station_id, SUM(CASE WHEN bikes_available = 0 THEN 15 ELSE 0 END) AS empty_minutes FROM FactStationState WHERE 1=1"
+    sql += date_filter("date_key", from_date, to_date, params)
+    sql += " GROUP BY station_id) t"
+    return get_value(sql, params)
+
+
+# ---------- incidents ----------
+
+def nb_incidents(from_date, to_date, incident):
+    params = {}
+    sql = "SELECT COUNT (*) FROM FactIncident WHERE 1=1"
+    sql += date_filter("date_key", from_date, to_date, params)
+    sql += list_filter("msg", incident, "i", params)
+    return get_value(sql, params)
