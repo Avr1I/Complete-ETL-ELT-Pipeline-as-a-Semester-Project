@@ -28,7 +28,7 @@ def analysis ():
     CO2_avoided = co2_avoided (from_date,to_date)
     df_html5 = maintenance_by_breakdown(from_date, to_date)
     avg_breakdown = average_maintenance_duration (from_date, to_date)
-    """rendering"""
+    """Serving data to View"""
     return render_template ("Analysis.html", 
                             df_html = df_html, 
                             df_html2 = df_html2, 
