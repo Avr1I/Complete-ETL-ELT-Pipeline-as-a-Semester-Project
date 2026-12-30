@@ -1,17 +1,10 @@
 from sqlalchemy import create_engine, text
-import urllib.parse
+import os
+from urllib.parse import quote_plus
 import pandas as pd
 
-SERVER = r"localhost"     
-DATABASE = "dw"
-DRIVER = "ODBC Driver 17 for SQL Server" 
-
-params = urllib.parse.quote_plus(
-    f"DRIVER={{{DRIVER}}};SERVER={SERVER};DATABASE={DATABASE};"
-    "Trusted_Connection=yes;TrustServerCertificate=yes;"
-)
-
-engine = create_engine(f"mssql+pyodbc:///?odbc_connect={params}")
+chaine = os.environ["DB_CONN"] + ";DATABASE=dw"
+engine = create_engine("mssql+pyodbc:///?odbc_connect=" + quote_plus(chaine))
 
 def to_key(d):
     return int(d.replace("-", ""))   # "2024-01-31" -> 20240131

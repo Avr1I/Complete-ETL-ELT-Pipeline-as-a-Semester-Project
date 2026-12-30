@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pyc
+.cache.sqlite
+*.tmp
+Raw 12-2-2026/citibike_snapshots.json
